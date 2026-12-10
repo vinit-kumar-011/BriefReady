@@ -1,0 +1,1 @@
+PASS: 8 TypeScript files transpile (syntax only), 34 executable invariant checks, 5 SQL table/column-name and RLS checks, 10 endpoint registry/document checks, 8 RPC parameter-name checks. PostgreSQL and Zod runtime not executed.

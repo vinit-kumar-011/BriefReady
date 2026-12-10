@@ -1,0 +1,3 @@
+const fs=require('fs'),path=require('path'),cp=require('child_process');let ts;try{ts=require('typescript')}catch{ts=require(path.join(cp.execSync('npm root -g',{encoding:'utf8'}).trim(),'typescript'))}
+const cache=new Map();function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;const {outputText}=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}});const m={exports:{}};cache.set(file,m);new Function('require','module','exports',outputText)(name=>name.startsWith('.')?load(path.resolve(path.dirname(file),name+'.ts')):require(name),m,m.exports);return m.exports;}
+module.exports={ts,load};
