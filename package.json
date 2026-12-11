@@ -1,0 +1,36 @@
+
+{
+  "name": "briefready",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test:contract": "vitest run tests",
+    "check:contract": "tsc --noEmit -p tsconfig.contract.json"
+  },
+  "dependencies": {
+    "@google/genai": "latest",
+    "@supabase/ssr": "latest",
+    "@supabase/supabase-js": "latest",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "latest",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "22.15.3",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.1",
+    "supabase": "latest",
+    "tailwindcss": "4.3.3",
+    "typescript": "5.8.3",
+    "vitest": "3.2.4"
+  }
+}
