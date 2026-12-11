@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f6f1ff;
+  --foreground: #1f1237;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-serif-display), Georgia, "Times New Roman", serif;
+  --color-ink: #1f1237;
+  --color-muted-ink: #5b5073;
+  --color-violet-deep: #3f1a78;
+  --color-violet-brand: #6a2fc2;
+  --color-violet-soft: #ede4ff;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}

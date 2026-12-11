@@ -1,1 +1,34 @@
-export default function Page() { return null }
+import type { Metadata } from "next";
+import { Benefits } from "@/components/marketing/Benefits";
+import { CtaBanner } from "@/components/marketing/CtaBanner";
+import { Features } from "@/components/marketing/Features";
+import { Footer } from "@/components/marketing/Footer";
+import { Hero } from "@/components/marketing/Hero";
+import { HeroDecor } from "@/components/marketing/HeroDecor";
+import { Navbar } from "@/components/marketing/Navbar";
+import { PageDecor } from "@/components/marketing/PageDecor";
+import { Workflow } from "@/components/marketing/Workflow";
+
+export const metadata: Metadata = {
+  title: "BriefReady — From vague requests to project-ready briefs",
+  description:
+    "BriefReady helps you capture, verify and structure client requests with AI-powered clarity.",
+};
+
+export default function HomePage() {
+  return (
+    <div className="relative isolate overflow-x-clip">
+      <HeroDecor />
+      <PageDecor />
+      <Navbar />
+      <main id="top">
+        <Hero />
+        <Workflow />
+        <Features />
+        <Benefits />
+        <CtaBanner />
+      </main>
+      <Footer />
+    </div>
+  );
+}
