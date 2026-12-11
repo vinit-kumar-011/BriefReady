@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LIMITS } from '@/lib/contracts/protocol';
 import type { Project } from '@/hooks/useProject';
@@ -9,7 +9,7 @@ import { card } from './ProjectOverview';
 export const button = 'min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50';
 const field = 'mt-2 w-full rounded-xl border border-line bg-surface p-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary';
 
-export function SourcesTab({ project, base }: { project: Project; base: string }) {
+export function SourcesTab({ project, base, focus }: { project: Project; base: string; focus?: string | null }) {
   const { job, canWrite, busy, wait, mutate } = project;
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -21,6 +21,8 @@ export function SourcesTab({ project, base }: { project: Project; base: string }
   const [noRetry, setNoRetry] = useState('');
   const original = job?.state.sources.find((s) => s.kind === 'original');
   const source = job?.state.sources.find((s) => s.id === picked) ?? original ?? job?.state.sources[0];
+  const focusExists = !!job?.state.sources.some((s) => s.id === focus);
+  useEffect(() => { if (focus && focusExists) setPicked(focus); }, [focus, focusExists]);
 
   async function analyze(body: { text: string } | { sourceId: string }) {
     if (!job) return;
@@ -41,7 +43,7 @@ export function SourcesTab({ project, base }: { project: Project; base: string }
     <section className={card}>
       <h2 className="font-display text-xl text-primary-dark">Source library ({job ? job.state.sources.length : '—'})</h2>
       <ul className="mt-3 space-y-2">
-        {job?.state.sources.map((s) => <li key={s.id}><button type="button" onClick={() => setPicked(s.id)} aria-pressed={s.id === source?.id} className={`w-full rounded-xl border p-3 text-left text-sm ${s.id === source?.id ? 'border-primary bg-lavenderSoft' : 'border-line'}`}>
+        {job?.state.sources.map((s) => <li key={s.id} data-focus-id={s.id}><button type="button" onClick={() => setPicked(s.id)} aria-pressed={s.id === source?.id} className={`w-full rounded-xl border p-3 text-left text-sm ${s.id === source?.id ? 'border-primary bg-lavenderSoft' : 'border-line'}`}>
           <span className="block font-semibold capitalize text-ink">{s.kind === 'original' ? 'Original request' : 'Clarification'}</span>
           <span className="block text-xs text-ink-muted">Speaker: {s.speaker}, {s.reviewed ? 'reviewed' : 'not reviewed'}</span>
           <span className="block text-xs text-ink-muted">{formatAbsolute(s.createdAt)}</span>

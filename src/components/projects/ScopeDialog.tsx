@@ -6,6 +6,7 @@ import { FeatureKey, type Job, type RequestFor } from '@/lib/contracts/schemas';
 import type { Project } from '@/hooks/useProject';
 import { button } from './SourcesTab';
 import { ScopeChangeWarning } from './shared/ScopeChangeWarning';
+import { UNLIMITED_REVISIONS_NOTICE, eligibleDecisionSources, isUnlimitedRevisionsOption, sourceCanSupportDecision } from '@/lib/brief/stage4-guards';
 
 export type Action = { type: 'review'; id: string } | { type: 'propose'; about?: string } | { type: 'resolve' | 'reopen'; id: string };
 type Span = { sourceId: string; quote: string; start: number; end: number };
@@ -69,6 +70,7 @@ export function ScopeDialog({ project, action, base, onClose }: { project: Proje
   const [sourceId, setSourceId] = useState('');
   const [optionId, setOptionId] = useState<string | null>(null);
   const [text, setText] = useState('');
+  const [riskAck, setRiskAck] = useState(false);
   if (!job) return null;
 
   const moved = job.scopeRevision !== opened;
@@ -79,18 +81,18 @@ export function ScopeDialog({ project, action, base, onClose }: { project: Proje
   const candidateKeys = new Set((req?.evidenceCandidates ?? []).map(key));
   const pickedCandidates = evidence.filter((e) => candidateKeys.has(key(e))).length;
   const ambiguityOk = !req?.evidenceAmbiguous || (evidence.length === 0 && status !== 'confirmed') || pickedCandidates === 1;
-  const clientBacked = evidence.some((e) => spanValid(e) && job.state.sources.some((s) => s.id === e.sourceId && s.reviewed && s.speaker === 'client'));
-  const speakers: string[] = test?.owner === 'freelancer' ? ['freelancer'] : test?.owner === 'both' ? ['client', 'freelancer'] : ['client'];
-  const eligible = job.state.sources.filter((s) => s.reviewed && speakers.includes(s.speaker));
+  const clientBacked = evidence.some((e) => spanValid(e) && job.state.sources.some((s) => s.id === e.sourceId && sourceCanSupportDecision({ owner: 'client' }, s)));
+  const eligible: Job['state']['sources'] = test ? eligibleDecisionSources(job, test) : [];
   const source = eligible.find((s) => s.id === sourceId);
   const option = question?.options.find((o) => o.id === optionId);
   const testState = test ? job.effectiveTestStates[test.id] ?? test.state : '';
+  const risky = !!test && !!option && isUnlimitedRevisionsOption(test, option);
   const filled = !!title.trim() && !!description.trim();
   const common = !moved && !gone && (!openQuestionnaire || scopeAck);
   const ready = common && (action.type === 'review' ? !!req && filled && ack && evidenceValid && ambiguityOk && (status !== 'confirmed' || clientBacked) && (disposition !== 'included' || status === 'confirmed')
     : action.type === 'propose' ? filled && evidenceValid
     : action.type === 'reopen' ? !!test?.active && test.state === 'resolved'
-    : !!test?.active && testState === 'unresolved' && !!question && !!source && !!text.trim() && source.text.includes(text) && !insufficient(text) && (question.kind === 'text' || option?.semantics === 'value'));
+    : !!test?.active && testState === 'unresolved' && !!question && !!source && !!text.trim() && source.text.includes(text) && !insufficient(text) && (question.kind === 'text' || option?.semantics === 'value') && (!risky || riskAck));
 
   async function submit() {
     if (!job || !ready) return;
@@ -134,7 +136,8 @@ export function ScopeDialog({ project, action, base, onClose }: { project: Proje
       <p className="mt-2 text-sm text-ink">{question?.wording ?? test.question} (owner: {test.owner})</p>
       {testState !== 'unresolved' && <p className="text-sm text-amber-700">This decision is {testState.replace('_', ' ')}. {testState === 'submitted' ? 'Review the client response in Questions instead.' : ''}</p>}
       {!question && <p className="text-sm text-amber-700">The server has not supplied answer options for this test.</p>}
-      {question?.kind === 'choice' && question.options.map((o) => <label key={o.id} className="mt-2 flex gap-2 text-sm text-ink"><input type="radio" name="option" disabled={o.semantics !== 'value'} checked={optionId === o.id} onChange={() => setOptionId(o.id)} />{o.label}{o.semantics !== 'value' && ' (cannot resolve this test)'}</label>)}
+      {question?.kind === 'choice' && question.options.map((o) => <label key={o.id} className="mt-2 flex gap-2 text-sm text-ink"><input type="radio" name="option" disabled={o.semantics !== 'value'} checked={optionId === o.id} onChange={() => { setOptionId(o.id); setRiskAck(false); }} />{o.label}{o.semantics !== 'value' && ' (cannot resolve this test)'}</label>)}
+      {risky && <label className="mt-3 flex gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800"><input type="checkbox" checked={riskAck} onChange={(e) => setRiskAck(e.target.checked)} /><span>{UNLIMITED_REVISIONS_NOTICE} I understand this risk.</span></label>}
       {pick<string>('Reviewed source', sourceId, setSourceId, ['', ...eligible.map((s) => s.id)], (v) => eligible.find((s) => s.id === v)?.text.slice(0, 60) ?? 'Choose a source')}
       {!eligible.length && <p className="text-sm text-ink-muted">No reviewed source from the decision owner yet.</p>}
       {source && <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-bg p-2 font-sans text-sm">{source.text}</pre>}

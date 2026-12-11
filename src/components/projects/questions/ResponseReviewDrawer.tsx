@@ -7,6 +7,7 @@ import { formatAbsolute, shortId } from '@/lib/dashboard/format';
 import { button } from '../SourcesTab';
 import { Modal } from './Modal';
 import { REVIEW, chip, subtle } from './model';
+import { canAcceptResponse } from '@/lib/brief/stage4-guards';
 
 const OUTCOME = { applied: 'Applied', unresolved_unknown: 'Left unresolved (unknown answer)', needs_manual_review: 'Needs your manual review', dismissed: 'Dismissed' } as const;
 
@@ -37,10 +38,10 @@ export function ResponseReviewDrawer({ project, responseId, onClose }: { project
   const { job, canWrite, busy } = project;
   const [confirm, setConfirm] = useState<'accept' | 'reopen' | null>(null);
   const [opened, setOpened] = useState(() => job?.scopeRevision ?? -1);
-  const [noPreviewAck, setNoPreviewAck] = useState(false);
+  // Accepting always needs the server's impact preview for this response (canAcceptResponse).
   const response = job?.responses.find((r) => r.id === responseId);
   const questionnaire = job?.questionnaires.find((q) => q.id === response?.questionnaireId);
-  if (!job || !response) return <Modal drawer title="Client response" onClose={onClose}><p className="mt-3 text-sm text-ink-muted">{job ? 'This response is not part of this project.' : 'Unavailable.'}</p></Modal>;
+  if (!job || !response) return <Modal drawer title="Client response" onClose={onClose}><p className="mt-3 text-sm text-ink-muted">{job ? 'This response is not part of this project.' : 'Unavailable until the project loads. Use Refresh above.'}</p></Modal>;
 
   const moved = job.scopeRevision !== opened;
   const pending = response.reviewState === 'submitted';
@@ -56,7 +57,7 @@ export function ResponseReviewDrawer({ project, responseId, onClose }: { project
   });
   const unknownCount = answers.filter((x) => x.unknown).length;
   const checkCount = answers.filter((x) => x.check).length;
-  const canAccept = canWrite && pending && !response.stale && !moved && (hasPreview || noPreviewAck);
+  const canAccept = canWrite && !moved && canAcceptResponse(job, response.id);
   const canDismiss = canWrite && pending && !moved;
 
   async function review(action: 'accept' | 'reopen') {
@@ -75,7 +76,7 @@ export function ResponseReviewDrawer({ project, responseId, onClose }: { project
     </div>
     {response.stale && <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">Stale: the scope changed after this questionnaire was published, so this response cannot be accepted. It stays in history. You can dismiss it, then revoke the questionnaire and publish a new one for the current scope.</p>}
     {moved && pending && <div role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">The project changed while this was open (scope revision {opened} to {job.scopeRevision}). Review the answers and the impact preview again.
-      <button type="button" onClick={() => { setOpened(job.scopeRevision); setNoPreviewAck(false); }} className="mt-1 block min-h-11 font-semibold underline">I have reviewed the changes</button></div>}
+      <button type="button" onClick={() => { setOpened(job.scopeRevision); }} className="mt-1 block min-h-11 font-semibold underline">I have reviewed the changes</button></div>}
 
     <h3 className="mt-5 font-display text-xl text-primary-dark">Answers</h3>
     <ol className="mt-2 space-y-3">
@@ -95,7 +96,7 @@ export function ResponseReviewDrawer({ project, responseId, onClose }: { project
     <div className="mt-2">{pending ? <ImpactPreview job={job} responseId={response.id} /> : <p className="text-sm text-ink-muted">This response has been reviewed; the outcomes above are what the server applied.</p>}</div>
 
     {pending && <div className="mt-5 space-y-3 border-t border-line pt-4">
-      {!hasPreview && !response.stale && <label className="flex gap-2 text-sm text-ink"><input type="checkbox" checked={noPreviewAck} onChange={(e) => setNoPreviewAck(e.target.checked)} />No preview is available. I want to accept without seeing the projected impact.</label>}
+      {!hasPreview && !response.stale && <p className="text-sm text-amber-700">Accepting needs the server&apos;s impact preview for this response. Refresh the project to load it.</p>}
       <div className="flex flex-wrap gap-3">
         <button type="button" className={button} disabled={!canAccept} onClick={() => setConfirm('accept')}>Accept response</button>
         <button type="button" className={subtle} disabled={!canDismiss} onClick={() => setConfirm('reopen')}>Dismiss response</button>

@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { History, Inbox, ListChecks, MessageSquare, Send, ScanSearch } from 'lucide-react';
 import type { Job } from '@/lib/contracts/schemas';
 import type { Project } from '@/hooks/useProject';
@@ -8,6 +8,7 @@ import { formatAbsolute, shortId } from '@/lib/dashboard/format';
 import { card } from '../ProjectOverview';
 import { button } from '../SourcesTab';
 import { Modal } from './Modal';
+import { liveShareUrl, responseCounts } from '@/lib/brief/stage4-guards';
 import { PrepareQuestionnaireDialog } from './PrepareQuestionnaireDialog';
 import { ShareQuestionnaireDialog } from './ShareQuestionnaireDialog';
 import { ImpactPreview, ResponseReviewDrawer } from './ResponseReviewDrawer';
@@ -19,7 +20,7 @@ function Section({ title, icon, children }: { title: string; icon: ReactNode; ch
 
 function QuestionCard({ item, base, onReview }: { item: Item; base: string; onReview: (() => void) | null }) {
   const { test, question } = item;
-  return <li className="rounded-xl border border-line p-4">
+  return <li data-focus-id={test.id} className="rounded-xl border border-line p-4">
     <div className="flex flex-wrap gap-2">
       {item.recommended && <span className={chip}>Recommended next</span>}
       <span className={chip}>{OWNER[test.owner]}</span>
@@ -67,19 +68,26 @@ export function QuestionsTab({ project, base }: { project: Project; base: string
   const [sharing, setSharing] = useState(false);
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [revoking, setRevoking] = useState(false);
+  // The raw share URL lives only in this component and only while its questionnaire is still the active one.
+  const shareUrl = job ? liveShareUrl(job, link) : null;
+  useEffect(() => {
+    if (link && job && !liveShareUrl(job, link)) { setLink(null); setSharing(false); }
+  }, [job, link]);
 
-  const none = (text: string) => (job ? text : phase === 'loading' ? 'Loading...' : 'Unavailable.');
+  const none = (text: string) => (job ? text : phase === 'loading' ? 'Loading...' : 'Unavailable until the project loads. Use Refresh above.');
   const active = job?.state.tests.filter((t) => t.active) ?? [];
   const eff = (id: string, fallback: string) => job?.effectiveTestStates[id] ?? fallback;
   const eligible = items.filter((i) => i.clientEligible);
-  const awaiting = job?.responses.filter((r) => r.reviewState === 'submitted') ?? [];
-  const responses = [...(job?.responses ?? [])].sort((a, b) => Date.parse(b.submittedAt) - Date.parse(a.submittedAt));
+  const counts = job ? responseCounts(job) : null;
+  const awaiting = job?.responses.filter((r) => r.reviewState === 'submitted' && !r.stale) ?? [];
+  const actionableFirst = (r: Job['responses'][number]) => (r.reviewState === 'submitted' && !r.stale ? 0 : 1);
+  const responses = [...(job?.responses ?? [])].sort((a, b) => actionableFirst(a) - actionableFirst(b) || Date.parse(b.submittedAt) - Date.parse(a.submittedAt));
   const currentStale = !!job && !!current && current.scopeRevision !== job.scopeRevision;
   const show = (n: number) => (job ? n : DASH);
   const stats: [string, number | string][] = [
     ['Unresolved decisions', show(active.filter((t) => eff(t.id, t.state) === 'unresolved').length)],
     ['Client-eligible questions', show(eligible.length)],
-    ['Responses awaiting review', show(awaiting.length)],
+    [counts && counts.stale ? `Responses awaiting review (${counts.stale} stale)` : 'Responses awaiting review', show(counts?.actionable ?? 0)],
     ['Resolved decisions', show(active.filter((t) => eff(t.id, t.state) === 'resolved').length)],
   ];
   const canPrepare = canWrite && !current && eligible.length > 0;
@@ -126,15 +134,15 @@ export function QuestionsTab({ project, base }: { project: Project; base: string
         <Section title="Questionnaire preparation" icon={<Send aria-hidden className="h-5 w-5" />}>
           <p className="text-sm text-ink-muted">{!job ? none('') : current ? 'A questionnaire is open. One questionnaire can be open per project.' : `${eligible.length} client-eligible question${eligible.length === 1 ? '' : 's'}. Select up to 3, preview, then publish.`}</p>
           {selected.length > 0 && !preparing && <p className="mt-1 text-sm text-ink">{selected.length} selected from before; your selection is kept.</p>}
-          <button type="button" className={`${button} mt-3`} disabled={!canPrepare} onClick={() => setPreparing(true)}>{selected.length ? 'Continue preparing' : 'Prepare questionnaire'}</button>
+          {selected.length > 0 && <button type="button" className={`${button} mt-3`} disabled={!canPrepare} onClick={() => setPreparing(true)}>Continue preparing</button>}
         </Section>
 
         <Section title="Incoming responses" icon={<Inbox aria-hidden className="h-5 w-5" />}>
-          {responses.length ? <ul className="space-y-3">{responses.map((r) => <li key={r.id} className="rounded-xl border border-line p-3">
+          {responses.length ? <ul className="space-y-3">{responses.map((r) => <li key={r.id} className={`rounded-xl border p-3 ${actionableFirst(r) === 0 ? 'border-primary bg-lavenderSoft/30' : 'border-line opacity-90'}`}>
             <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold text-ink">Response {shortId(r.id)}</p><span className={chip}>{REVIEW[r.reviewState]}</span></div>
             <p className="text-xs text-ink-muted">Submitted {formatAbsolute(r.submittedAt)}, {r.answers.length} answer{r.answers.length === 1 ? '' : 's'}, questionnaire {shortId(r.questionnaireId)}{r.reviewedAt ? `, reviewed ${formatAbsolute(r.reviewedAt)}` : ''}</p>
             {r.stale && <p className="text-xs font-semibold text-amber-700">Stale: the scope changed after publication. It cannot be accepted.</p>}
-            <button type="button" className={subtle} onClick={() => setReviewing(r.id)}>{r.reviewState === 'submitted' ? 'Review response' : 'Inspect response'}</button>
+            <button type="button" className={subtle} onClick={() => setReviewing(r.id)}>{r.reviewState === 'submitted' && !r.stale ? 'Review response' : 'Inspect response'}</button>
           </li>)}</ul> : <p className="text-sm text-ink-muted">{none('No responses yet. Use Refresh to check for new answers.')}</p>}
         </Section>
       </div>
@@ -143,7 +151,7 @@ export function QuestionsTab({ project, base }: { project: Project; base: string
         <Section title="Current questionnaire" icon={<MessageSquare aria-hidden className="h-5 w-5" />}>
           {!job ? <p className="text-sm text-ink-muted">{none('')}</p> : !current ? <>
             <p className="text-sm text-ink-muted">No questionnaire is open.</p>
-            <button type="button" className={`${subtle} mt-1`} disabled={!canPrepare} onClick={() => setPreparing(true)}>Prepare questionnaire</button>
+            {null}
           </> : <>
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
               <dt className="text-ink-muted">Status</dt><dd className="capitalize text-ink">{current.status}{currentStale ? ' (stale)' : ''}</dd>
@@ -157,7 +165,7 @@ export function QuestionsTab({ project, base }: { project: Project; base: string
             <details className="mt-2"><summary className="cursor-pointer text-sm font-semibold text-primary">Published questions</summary>
               <ol className="mt-2 ml-4 list-decimal space-y-1 text-sm text-ink">{current.questions.map((q) => <li key={q.id} className="break-words">{q.wording}{q.kind === 'choice' ? ` (${q.options.map((o) => o.label).join(' / ')})` : ''}</li>)}</ol>
             </details>
-            {link?.questionnaireId === current.id
+            {shareUrl && link?.questionnaireId === current.id
               ? <button type="button" className={subtle} onClick={() => setSharing(true)}>Show share link</button>
               : <p className="mt-2 text-xs text-ink-muted">The share link was shown once, at publication, and cannot be recovered. If it is lost, revoke this questionnaire and publish a new one.</p>}
             <button type="button" className="block min-h-11 text-sm font-semibold text-red-700 underline disabled:opacity-50" disabled={!canWrite} onClick={() => setRevoking(true)}>Revoke questionnaire</button>
@@ -178,7 +186,7 @@ export function QuestionsTab({ project, base }: { project: Project; base: string
     </div>
 
     {preparing && job && <PrepareQuestionnaireDialog project={project} items={eligible} selected={selected} onSelect={setSelected} onPublish={publish} onClose={() => setPreparing(false)} />}
-    {sharing && link && <ShareQuestionnaireDialog url={link.url} onClose={() => setSharing(false)} />}
+    {sharing && shareUrl && <ShareQuestionnaireDialog url={shareUrl} onClose={() => setSharing(false)} />}
     {reviewing && <ResponseReviewDrawer key={reviewing} project={project} responseId={reviewing} onClose={() => setReviewing(null)} />}
     {revoking && current && <Modal title="Revoke questionnaire?" onClose={() => setRevoking(false)}>
       {project.message && <p role="alert" className="mt-2 text-sm text-red-700">{project.message}</p>}
