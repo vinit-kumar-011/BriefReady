@@ -1,0 +1,7 @@
+/* Scoped to the app shell: routes the Tailwind font tokens to the next/font families. */
+.br-shell {
+  font-family: var(--font-inter), Inter, system-ui, sans-serif;
+}
+.br-shell .font-display {
+  font-family: var(--font-playfair), "Playfair Display", Georgia, serif;
+}
