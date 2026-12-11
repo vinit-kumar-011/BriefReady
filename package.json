@@ -1,4 +1,3 @@
-
 {
   "name": "briefready",
   "version": "1.0.0",
@@ -9,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test:contract": "vitest run tests",
-    "check:contract": "tsc --noEmit -p tsconfig.contract.json"
+    "check:contract": "tsc --noEmit -p tsconfig.contract.json",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@google/genai": "latest",
@@ -19,7 +19,8 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "latest",
-    "zod": "3.25.76"
+    "zod": "3.25.76",
+    "lucide-react": "^1.89.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

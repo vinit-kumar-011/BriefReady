@@ -1,26 +1,58 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f6f1ff;
+  --foreground: #1f1237;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-serif-display), Georgia, "Times New Roman", serif;
+  --color-ink: #21172F;
+  --color-muted-ink: #5b5073;
+  --color-violet-deep: #3f1a78;
+  --color-violet-brand: #6a2fc2;
+  --color-violet-soft: #ede4ff;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Shared workspace tokens, migrated from dashboard Tailwind v3. */
+@theme {
+  --color-bg: #F7F3FD;
+  --color-sidebar: #2D1949;
+  --color-primary: #7842B8;
+  --color-primary-dark: #51268B;
+  --color-surface: #FFFFFF;
+  --color-lavenderSoft: #E8DDF8;
+  --color-lavender-soft: #E8DDF8;
+  --color-accent: #D7BDF4;
+  --color-ink-muted: #73667F;
+  --color-line: #E5DDEF;
+  --color-verdict-failed: #B91C1C;
+  --color-verdict-warning: #B45309;
+  --color-verdict-compiled: #15803D;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --radius-card: 16px;
+  --shadow-card: 0 8px 24px -12px rgba(45,25,73,0.10);
+  --shadow-pop: 0 12px 40px -16px rgba(120,66,184,0.35);
+}
+@utility bg-gradient-primary { background-image: linear-gradient(135deg,#7842B8,#51268B); }
+@utility bg-gradient-soft { background-image: linear-gradient(135deg,#F7F3FD,#EADBF8); }
+@utility bg-gradient-sidebar { background-image: linear-gradient(180deg,#2D1949,#1A0E2B); }
+@layer base {
+  .br-shell, .br-shell *, .br-shell ::before, .br-shell ::after { border-color: var(--color-gray-200, currentColor); }
 }

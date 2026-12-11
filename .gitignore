@@ -43,3 +43,10 @@ next-env.d.ts
 
 # Local backup scaffold — not part of the final application
 /app-scaffold/
+
+# Dashboard local installers and backups
+.dashboard-backup-*/
+BriefReady_Context.txt
+install-dashboard.ps1
+update-dashboard-layout.ps1
+install-stage2.ps1
