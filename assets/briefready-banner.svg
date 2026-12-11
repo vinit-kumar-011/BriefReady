@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="330" viewBox="0 0 1200 330" role="img" aria-label="BriefReady — Debug your requirements. Before you build.">
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#0B1724"/><stop offset="1" stop-color="#123A42"/></linearGradient><pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#9bcfc8" stroke-opacity=".08"/></pattern></defs>
+<rect width="1200" height="330" rx="22" fill="url(#bg)"/><rect width="1200" height="330" rx="22" fill="url(#grid)"/>
+<g font-family="Arial,Helvetica,sans-serif">
+<rect x="42" y="35" width="43" height="43" rx="11" fill="#5EEAD4"/><path d="M54 49l8 7-8 7m12 0h9" fill="none" stroke="#0B1724" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="98" y="62" fill="#A9DCD3" font-size="15" font-weight="bold" letter-spacing="3">SCOPE COMPILER / BYTE BENDERS</text>
+<text x="42" y="145" fill="#F5FAF9" font-size="68" font-weight="bold" letter-spacing="-2">BriefReady<tspan fill="#5EEAD4">.</tspan></text>
+<text x="46" y="188" fill="#E2F1EF" font-size="25" font-weight="bold">Debug your requirements.</text><text x="46" y="220" fill="#E2F1EF" font-size="25" font-weight="bold">Before you build.</text>
+<text x="46" y="261" fill="#A4BFC6" font-size="16">AI interprets. Code enforces. Humans confirm.</text><text x="46" y="299" fill="#6BA8A5" font-size="12" letter-spacing="2">CODEENCODERS 2026  /  CONTRACT v4.1.2</text>
+<rect x="660" y="35" width="497" height="260" rx="15" fill="#10232E" stroke="#39616A"/>
+<circle cx="681" cy="56" r="4" fill="#F2B36C"/><circle cx="696" cy="56" r="4" fill="#6BA8A5"/><circle cx="711" cy="56" r="4" fill="#5EEAD4"/><text x="1135" y="61" font-size="11" fill="#91B5BA" text-anchor="end" letter-spacing="1.5">SCOPE REVIEW</text>
+<path d="M677 76h463" stroke="#29454F"/>
+<text x="681" y="100" fill="#91B5BA" font-size="12">INPUT / CLIENT REQUEST</text><rect x="679" y="110" width="457" height="45" rx="7" fill="#1A3540"/><text x="692" y="138" fill="#F0F5F5" font-size="17">“Customers should be able to book online.”</text>
+<path d="M908 155v24" stroke="#67CFC1" stroke-width="2"/><path d="M903 173l5 6 5-6" fill="none" stroke="#67CFC1" stroke-width="2"/>
+<g font-size="13"><rect x="679" y="185" width="457" height="29" rx="5" fill="#123E3B"/><text x="690" y="204" fill="#6EE7C9" font-weight="bold">EVIDENCE</text><text x="1125" y="204" fill="#C4E8E0" text-anchor="end">Booking requested</text><rect x="679" y="219" width="457" height="29" rx="5" fill="#463421"/><text x="690" y="238" fill="#F5BE72" font-weight="bold">?  MISSING</text><text x="1125" y="238" fill="#F7DFB9" text-anchor="end">Payment timing</text><rect x="679" y="253" width="457" height="29" rx="5" fill="#402C32"/><text x="690" y="272" fill="#F3A1A6" font-weight="bold">×  UNSUPPORTED</text><text x="1125" y="272" fill="#F1C7CB" text-anchor="end">SMS reminders</text></g>
+</g></svg>

@@ -16,8 +16,9 @@
 /.next/
 /out/
 
-# Production
+# Production and build output
 /build
+/dist
 
 # Miscellaneous
 .DS_Store
@@ -34,10 +35,11 @@ yarn-error.log*
 !.env.example
 
 # Vercel
-.vercel
+.vercel/
 
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
 # Local backup scaffold — not part of the final application
 /app-scaffold/
