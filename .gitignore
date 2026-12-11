@@ -50,3 +50,12 @@ BriefReady_Context.txt
 install-dashboard.ps1
 update-dashboard-layout.ps1
 install-stage2.ps1
+.stage2-backup-*/
+.stage3-backup-*/
+
+# Local development installers and backups
+.stage2-backup-*/
+.stage3-backup-*/
+.stage3-part2-backup-*/
+.stage4-backup-*/
+install-stage*.ps1
