@@ -1,4 +1,3 @@
-
 # Dependencies
 /node_modules
 /.pnp
@@ -31,7 +30,8 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # Environment variables
-.env*
+.env
+.env.*
 !.env.example
 
 # Vercel
@@ -44,3 +44,27 @@ next-env.d.ts
 # Local backup scaffold — not part of the final application
 /app-scaffold/
 supabase/.temp/
+
+# Dashboard local installers and backups
+.dashboard-backup-*/
+BriefReady_Context.txt
+install-dashboard.ps1
+update-dashboard-layout.ps1
+install-stage2.ps1
+.stage2-backup-*/
+.stage3-backup-*/
+install-stage*.ps1
+fix-stage5-encoding.ps1
+.stage*-backup-*/
+.dashboard-backup-*/
+
+# Local development installers and backups
+.stage2-backup-*/
+.stage3-backup-*/
+.stage3-part2-backup-*/
+.stage4-backup-*/
+install-stage*.ps1
+# local installers and backups
+.stage*-backup/
+.stage*-backup*/
+fix-stage5-encoding.ps1
