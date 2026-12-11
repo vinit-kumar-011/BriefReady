@@ -9,7 +9,8 @@ import { request } from '@/lib/api-client';
 import type { ResultFor } from '@/lib/contracts/schemas';
 import { applyJobFilters, countJobs, sortByUpdated, type JobFilter } from '@/lib/dashboard/filters';
 import { formatClock } from '@/lib/dashboard/format';
-import { CreateJobDialog } from './CreateJobDialog';
+
+import { useRouter } from 'next/navigation';
 import { NoJobsState, NoMatchesState } from './EmptyState';
 import { ErrorPanel } from './ErrorPanel';
 import { JobList } from './JobList';
@@ -21,11 +22,12 @@ type Detail = ResultFor<'getJob'>;
 const verdicts = ['failed','warning','compiled'] as const;
 
 export function JobsDashboard() {
+  const router=useRouter();
   const { jobs,error,loading,loadedAt,retryAt,refresh }=useJobs();
   const retryIn=useCountdown(retryAt);
   const [filter,setFilter]=useState<JobFilter>('all');
   const [query,setQuery]=useState('');
-  const [creating,setCreating]=useState(false);
+  
   const [detail,setDetail]=useState<Detail|null>(null);
   const [detailState,setDetailState]=useState<DataPhase>('loading');
   const [detailKey,setDetailKey]=useState<string|null>(null);
@@ -57,7 +59,7 @@ export function JobsDashboard() {
   return <div className="space-y-6">
     <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
       <div><p className="text-xs font-semibold uppercase tracking-widest text-primary">Freelancer workspace</p><h1 className="mt-2 font-display text-3xl text-primary-dark sm:text-5xl">Scope <em className="text-primary">readiness</em> at a glance.</h1><p className="mt-2 text-sm text-ink-muted">Diagnose project scope issues and track client responses.</p></div>
-      <div className="flex flex-wrap gap-2"><AppButton variant="secondary" icon={RefreshCw} onClick={refresh} loading={loading} disabled={loading||retryIn>0}>{retryIn>0?`Refresh in ${retryIn}s`:'Refresh'}</AppButton><AppButton icon={Plus} onClick={()=>setCreating(true)} disabled={!canCreate}>Create new project</AppButton></div>
+      <div className="flex flex-wrap gap-2"><AppButton variant="secondary" icon={RefreshCw} onClick={refresh} loading={loading} disabled={loading||retryIn>0}>{retryIn>0?`Refresh in ${retryIn}s`:'Refresh'}</AppButton><AppButton icon={Plus} onClick={()=>router.push('/jobs/new')}>Create new project</AppButton></div>
     </header>
     {error && <ErrorPanel variant="banner" error={error} onRetry={refresh} retrying={loading} retryIn={retryIn} />}
     <StatFilterCards counts={counts} active={filter} onChange={setFilter} loading={loading} />
@@ -66,7 +68,7 @@ export function JobsDashboard() {
         <section id="projects" className="scroll-mt-6 space-y-3"><div className="flex items-center justify-between"><h2 className="font-display text-2xl text-primary-dark">Your projects</h2><button type="button" onClick={clearFilters} className="text-sm font-medium text-primary hover:underline">All projects</button></div>
           <JobsToolbar query={query} onQueryChange={setQuery} shown={visible?.length ?? null} total={available?.length ?? null} refreshedAt={available!==null&&loadedAt?formatClock(loadedAt):null} filter={filter} onFilterChange={setFilter} />
         </section>
-        {available!==null && available.length===0 ? <NoJobsState onCreate={()=>setCreating(true)} disabled={!canCreate} /> : <>
+        {available!==null && available.length===0 ? <NoJobsState onCreate={()=>router.push('/jobs/new')} /> : <>
           {filter==='all'&&!query.trim()&&<FeaturedPanel summary={featured} detail={featured ? currentDetail : null} phase={phase} detailPhase={currentDetailPhase} />}
           {visible!==null && visible.length===0 && (query.trim()||filter!=='all') ? <NoMatchesState onClear={clearFilters} /> : verdicts.filter(v=>filter==='all'||filter==='review'||filter===v).map(v=>{
             const group=visible?.filter(j=>j.verdict===v);
@@ -76,6 +78,6 @@ export function JobsDashboard() {
       </div>
       <aside className="min-w-0 space-y-5"><ResponsesPanel jobs={available} phase={phase} /><ActivityPanel job={currentDetail} phase={currentDetailPhase} /></aside>
     </div>
-    <CreateJobDialog open={creating&&canCreate} onClose={()=>setCreating(false)} />
+    
   </div>;
 }

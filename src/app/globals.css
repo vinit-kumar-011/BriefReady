@@ -56,3 +56,12 @@ body {
 @layer base {
   .br-shell, .br-shell *, .br-shell ::before, .br-shell ::after { border-color: var(--color-gray-200, currentColor); }
 }
+
+/* stage6: shared polish */
+html, body { max-width: 100%; overflow-x: clip; }
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+[data-focus-hit] { outline: 2px solid var(--color-primary); outline-offset: 4px; border-radius: 0.75rem; background-color: color-mix(in srgb, var(--color-accent) 25%, transparent); }
+pre, code { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
