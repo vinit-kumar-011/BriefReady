@@ -25,7 +25,7 @@ export function JobRow({ job }: { job: JobSummary }) {
   return (
     <li>
       <Link
-        href={`${jobHref(job.id)}?tab=overview`}
+        href={`${jobHref(job.id)}?tab=${job.pendingResponse ? 'questions' : 'overview'}`}
         prefetch={false}
         className="group flex items-center gap-4 rounded-card border border-line bg-surface p-4 shadow-card transition hover:border-accent hover:shadow-pop focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
       >

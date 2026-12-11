@@ -5,6 +5,7 @@ import { BOUNDARY_KEYS, CATEGORY_KEYS } from '@/lib/contracts/protocol';
 import { FeatureKey, type Job, type RequestFor } from '@/lib/contracts/schemas';
 import type { Project } from '@/hooks/useProject';
 import { button } from './SourcesTab';
+import { ScopeChangeWarning } from './shared/ScopeChangeWarning';
 
 export type Action = { type: 'review'; id: string } | { type: 'propose'; about?: string } | { type: 'resolve' | 'reopen'; id: string };
 type Span = { sourceId: string; quote: string; start: number; end: number };
@@ -13,8 +14,11 @@ const field = 'mt-1 w-full rounded-xl border border-line bg-surface p-3 text-sm 
 const key = (e: Span) => `${e.sourceId}:${e.start}:${e.end}`;
 // Contract evidence only: candidate-only fields such as mode are dropped.
 const plain = ({ sourceId, quote, start, end }: Span): Span => ({ sourceId, quote, start, end });
+// Non-answers leave a decision open. The server stays authoritative; this only stops obvious ones.
+const NON_ANSWER = /^(not sure|unsure|unknown|i don'?t know|don'?t know|idk|no idea|n\/?a|tbd|tbc|maybe|not decided|undecided|\?+|-+)[.!?]*$/i;
+export const insufficient = (t: string) => NON_ANSWER.test(t.trim());
 
-function EvidenceSelect({ job, known, selected, onChange }: { job: Job; known: Span[]; selected: Span[]; onChange: (s: Span[]) => void }) {
+function EvidenceSelect({ job, known, candidates, selected, onChange }: { job: Job; known: Span[]; candidates: Set<string>; selected: Span[]; onChange: (s: Span[]) => void }) {
   const [sourceId, setSourceId] = useState('');
   const [quote, setQuote] = useState('');
   const source = job.state.sources.find((s) => s.id === sourceId);
@@ -29,11 +33,11 @@ function EvidenceSelect({ job, known, selected, onChange }: { job: Job; known: S
       const on = selected.some((x) => key(x) === key(e));
       return <label key={key(e)} className="mt-2 flex gap-2 rounded-xl border border-line p-2">
         <input type="checkbox" checked={on} disabled={!valid && !on} onChange={() => onChange(on ? selected.filter((x) => key(x) !== key(e)) : [...selected, e])} />
-        <span className="break-words">{valid && s ? <>{s.text.slice(Math.max(0, e.start - 40), e.start)}<mark className="bg-accent">{e.quote}</mark>{s.text.slice(e.end, e.end + 40)}<span className="block text-xs text-ink-muted">{s.speaker}, {s.reviewed ? 'reviewed' : 'not reviewed'}, position {e.start}</span></> : 'Quotation does not match its source.'}</span>
+        <span className="break-words">{valid && s ? <>{s.text.slice(Math.max(0, e.start - 40), e.start)}<mark className="bg-accent">{e.quote}</mark>{s.text.slice(e.end, e.end + 40)}<span className="block text-xs text-ink-muted">{candidates.has(key(e)) ? 'Candidate occurrence, ' : ''}{s.speaker}, {s.reviewed ? 'reviewed' : 'not reviewed'}, position {e.start}</span></> : 'Quotation does not match its source.'}</span>
       </label>;
     })}
     <select aria-label="Source to quote from" value={sourceId} onChange={(e) => setSourceId(e.target.value)} className={field}>
-      <option value="">Quote from a source…</option>
+      <option value="">Quote from a source...</option>
       {job.state.sources.map((s, i) => <option key={s.id} value={s.id}>{i + 1}. {s.kind}, {s.speaker}</option>)}
     </select>
     {source && <><pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-bg p-2 font-sans">{source.text}</pre>
@@ -49,6 +53,8 @@ export function ScopeDialog({ project, action, base, onClose }: { project: Proje
   const test = action.type === 'resolve' || action.type === 'reopen' ? job?.state.tests.find((t) => t.id === action.id) : undefined;
   const question = job?.compile.manualQuestions.find((q) => q.testIds.includes(test?.id ?? ''));
 
+  // The revision this form was filled against. Saving is blocked if the project moves on.
+  const [opened, setOpened] = useState(() => job?.scopeRevision ?? -1);
   const [title, setTitle] = useState(req?.title ?? '');
   const [description, setDescription] = useState(req?.description ?? '');
   const [category, setCategory] = useState<(typeof CATEGORY_KEYS)[number]>(req?.category ?? 'feature');
@@ -59,28 +65,41 @@ export function ScopeDialog({ project, action, base, onClose }: { project: Proje
   const [conflict, setConflict] = useState(req?.conflict ?? false);
   const [evidence, setEvidence] = useState<Span[]>(req && !req.evidenceAmbiguous ? req.evidence.map(plain) : []);
   const [ack, setAck] = useState(false);
+  const [scopeAck, setScopeAck] = useState(false);
   const [sourceId, setSourceId] = useState('');
   const [optionId, setOptionId] = useState<string | null>(null);
   const [text, setText] = useState('');
   if (!job) return null;
 
-  const clientBacked = evidence.some((e) => job.state.sources.some((s) => s.id === e.sourceId && s.reviewed && s.speaker === 'client'));
-  const eligible = job.state.sources.filter((s) => s.reviewed && s.speaker === (test?.owner === 'freelancer' ? 'freelancer' : 'client'));
+  const moved = job.scopeRevision !== opened;
+  const gone = (action.type === 'review' && !req) || ((action.type === 'resolve' || action.type === 'reopen') && !test);
+  const openQuestionnaire = job.questionnaires.some((q) => q.status !== 'revoked');
+  const spanValid = (e: Span) => job.state.sources.find((s) => s.id === e.sourceId)?.text.slice(e.start, e.end) === e.quote;
+  const evidenceValid = evidence.every(spanValid);
+  const candidateKeys = new Set((req?.evidenceCandidates ?? []).map(key));
+  const pickedCandidates = evidence.filter((e) => candidateKeys.has(key(e))).length;
+  const ambiguityOk = !req?.evidenceAmbiguous || (evidence.length === 0 && status !== 'confirmed') || pickedCandidates === 1;
+  const clientBacked = evidence.some((e) => spanValid(e) && job.state.sources.some((s) => s.id === e.sourceId && s.reviewed && s.speaker === 'client'));
+  const speakers: string[] = test?.owner === 'freelancer' ? ['freelancer'] : test?.owner === 'both' ? ['client', 'freelancer'] : ['client'];
+  const eligible = job.state.sources.filter((s) => s.reviewed && speakers.includes(s.speaker));
   const source = eligible.find((s) => s.id === sourceId);
+  const option = question?.options.find((o) => o.id === optionId);
+  const testState = test ? job.effectiveTestStates[test.id] ?? test.state : '';
   const filled = !!title.trim() && !!description.trim();
-  const ready = action.type === 'review' ? !!req && filled && ack && (status !== 'confirmed' || clientBacked) && (disposition !== 'included' || status === 'confirmed')
-    : action.type === 'propose' ? filled
+  const common = !moved && !gone && (!openQuestionnaire || scopeAck);
+  const ready = common && (action.type === 'review' ? !!req && filled && ack && evidenceValid && ambiguityOk && (status !== 'confirmed' || clientBacked) && (disposition !== 'included' || status === 'confirmed')
+    : action.type === 'propose' ? filled && evidenceValid
     : action.type === 'reopen' ? !!test?.active && test.state === 'resolved'
-    : !!test?.active && !!question && !!source && !!text.trim() && source.text.includes(text) && (question.kind === 'text' || question.options.some((o) => o.id === optionId && o.semantics === 'value'));
+    : !!test?.active && testState === 'unresolved' && !!question && !!source && !!text.trim() && source.text.includes(text) && !insufficient(text) && (question.kind === 'text' || option?.semantics === 'value'));
 
   async function submit() {
     if (!job || !ready) return;
-    const expectedScopeRevision = job.scopeRevision;
-    const body: RequestFor<'patchJob'> = action.type === 'review' ? { action: 'reviewRequirement', expectedScopeRevision, requirementId: action.id, status, disposition, evidence, title, description, featureKey, boundaryFlags: flags, conflict }
-      : action.type === 'propose' ? { action: 'proposeRequirement', expectedScopeRevision, title, description, category, featureKey, evidence }
+    const expectedScopeRevision = opened;
+    const body: RequestFor<'patchJob'> = action.type === 'review' ? { action: 'reviewRequirement', expectedScopeRevision, requirementId: action.id, status, disposition, evidence: evidence.map(plain), title, description, featureKey, boundaryFlags: flags, conflict }
+      : action.type === 'propose' ? { action: 'proposeRequirement', expectedScopeRevision, title, description, category, featureKey, evidence: evidence.map(plain) }
       : action.type === 'reopen' ? { action: 'reopenTest', expectedScopeRevision, testId: action.id }
       : { action: 'resolveTest', expectedScopeRevision, testId: action.id, sourceId, optionId: question?.kind === 'text' ? null : optionId, text };
-    if ((await project.mutate({ type: 'patchJob', body })).job) onClose();
+    if ((await project.mutate({ type: 'patchJob', body, acknowledgedScopeWarning: true })).job) onClose();
   }
   const pick = <T extends string>(label: string, value: T, set: (v: T) => void, values: readonly T[], name: (v: T) => string = (v) => v) => <label className="mt-3 block text-sm capitalize text-ink">{label}<select value={value} onChange={(e) => set(e.target.value as T)} className={field}>{values.map((v) => <option key={v} value={v}>{name(v) || 'None'}</option>)}</select></label>;
   const heading = { review: 'Review requirement', propose: 'Propose requirement', resolve: 'Resolve decision', reopen: 'Reopen decision' }[action.type];
@@ -88,15 +107,21 @@ export function ScopeDialog({ project, action, base, onClose }: { project: Proje
   return <dialog ref={ref} onClose={onClose} aria-label={heading} className="m-auto max-h-[90vh] w-[min(94vw,40rem)] overflow-y-auto rounded-card bg-surface p-5 shadow-pop backdrop:bg-black/50">
     <h2 className="font-display text-2xl text-primary-dark">{heading}</h2>
     {project.message && <p role="alert" className="mt-2 text-sm text-red-700">{project.message}</p>}
+    {moved && <div role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">The project changed while this form was open (scope revision {opened} to {job.scopeRevision}). Check the values below against the latest project before saving.
+      <button type="button" onClick={() => { setOpened(job.scopeRevision); setAck(false); setScopeAck(false); }} className="mt-1 block min-h-11 font-semibold underline">I have reviewed the changes</button></div>}
+    {gone && <p role="alert" className="mt-3 text-sm text-red-700">This item is no longer in the latest project. Close this form.</p>}
     {action.type === 'propose' && action.about && <p className="mt-2 break-words text-sm text-ink-muted">Unsupported item, not included unless agreed: {action.about}</p>}
+    {action.type === 'propose' && <p className="mt-2 text-xs text-ink-muted">A proposed requirement starts unreviewed, unclear and undecided.</p>}
     {(action.type === 'review' || action.type === 'propose') && <>
       <label className="mt-3 block text-sm text-ink">Title<input maxLength={160} value={title} onChange={(e) => setTitle(e.target.value)} className={field} /></label>
       <label className="mt-3 block text-sm text-ink">Description<textarea rows={3} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} className={field} /></label>
       {action.type === 'propose' && pick('Category', category, setCategory, CATEGORY_KEYS)}
       {pick<string>('Feature tag', featureKey ?? '', (v) => setFeatureKey((v || null) as Requirement['featureKey']), ['', ...FeatureKey.options])}
-      <EvidenceSelect job={job} known={req ? [...req.evidence, ...req.evidenceCandidates] : []} selected={evidence} onChange={setEvidence} />
+      <EvidenceSelect job={job} known={req ? [...req.evidence, ...req.evidenceCandidates] : []} candidates={candidateKeys} selected={evidence} onChange={setEvidence} />
+      {!evidenceValid && <p className="mt-2 text-sm text-red-700">Remove evidence whose quotation no longer matches its source.</p>}
     </>}
     {action.type === 'review' && <>
+      {req?.evidenceAmbiguous && <p className="mt-2 text-sm text-amber-700">The quotation appears more than once. Select exactly one candidate occurrence{status === 'confirmed' ? ' to confirm this requirement' : ' if you attach evidence'}.</p>}
       {pick('Status', status, setStatus, ['unclear', 'confirmed'] as const)}
       {pick('Disposition', disposition, setDisposition, ['undecided', 'included', 'excluded'] as const)}
       <fieldset className="mt-3 flex flex-wrap gap-3 text-sm capitalize text-ink"><legend className="font-semibold">Boundary flags</legend>{BOUNDARY_KEYS.map((f) => <label key={f} className="flex gap-1"><input type="checkbox" checked={flags.includes(f)} onChange={() => setFlags(flags.includes(f) ? flags.filter((x) => x !== f) : [...flags, f])} />{f.replace('_', ' ')}</label>)}</fieldset>
@@ -107,17 +132,21 @@ export function ScopeDialog({ project, action, base, onClose }: { project: Proje
     </>}
     {action.type === 'resolve' && test && <>
       <p className="mt-2 text-sm text-ink">{question?.wording ?? test.question} (owner: {test.owner})</p>
+      {testState !== 'unresolved' && <p className="text-sm text-amber-700">This decision is {testState.replace('_', ' ')}. {testState === 'submitted' ? 'Review the client response in Questions instead.' : ''}</p>}
       {!question && <p className="text-sm text-amber-700">The server has not supplied answer options for this test.</p>}
       {question?.kind === 'choice' && question.options.map((o) => <label key={o.id} className="mt-2 flex gap-2 text-sm text-ink"><input type="radio" name="option" disabled={o.semantics !== 'value'} checked={optionId === o.id} onChange={() => setOptionId(o.id)} />{o.label}{o.semantics !== 'value' && ' (cannot resolve this test)'}</label>)}
       {pick<string>('Reviewed source', sourceId, setSourceId, ['', ...eligible.map((s) => s.id)], (v) => eligible.find((s) => s.id === v)?.text.slice(0, 60) ?? 'Choose a source')}
+      {!eligible.length && <p className="text-sm text-ink-muted">No reviewed source from the decision owner yet.</p>}
       {source && <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-bg p-2 font-sans text-sm">{source.text}</pre>}
       <label className="mt-3 block text-sm text-ink">Decision text, copied exactly from the source<textarea maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} className={field} /></label>
       {source && text && !source.text.includes(text) && <p className="text-sm text-red-700">This text does not appear exactly in the source.</p>}
+      {text && insufficient(text) && <p className="text-sm text-amber-700">Answers like &quot;Not sure&quot; leave the decision unresolved. Quote the actual decision or keep it open.</p>}
       <Link href={`${base}?tab=sources`} className="text-sm font-semibold text-primary underline">Add clarification</Link>
     </>}
-    {action.type === 'reopen' && <p className="mt-2 text-sm text-ink">Reopening “{test?.question}” may affect dependent tests, the verdict and questionnaire validity.</p>}
+    {action.type === 'reopen' && <p className="mt-2 text-sm text-ink">Reopening &quot;{test?.question}&quot; creates a new scope revision. It may affect dependent tests, the verdict and any open questionnaire.</p>}
+    {openQuestionnaire && !gone && <ScopeChangeWarning checked={scopeAck} onChange={setScopeAck} />}
     <div className="mt-4 flex gap-3">
-      <button type="button" className={button} disabled={!canWrite || !ready} onClick={submit}>{project.busy ? 'Saving…' : action.type === 'reopen' ? 'Reopen decision' : 'Save'}</button>
+      <button type="button" className={button} disabled={!canWrite || !ready} onClick={submit}>{project.busy ? 'Saving...' : action.type === 'reopen' ? 'Reopen decision' : 'Save'}</button>
       <button type="button" className="min-h-11 text-sm font-semibold text-ink" onClick={onClose}>Cancel</button>
     </div>
   </dialog>;

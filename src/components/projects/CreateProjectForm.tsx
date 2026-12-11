@@ -33,7 +33,6 @@ export function CreateProjectForm() {
     lock.current = true; setBusy(true); setError('');
     const started = visit.current;
     try {
-      const started = visit.current;
       const job = await request('createJob', {}, input.data);
       if (started !== visit.current) return;
       router.push(`/jobs/${encodeURIComponent(job.id)}?tab=overview`);
@@ -70,7 +69,7 @@ export function CreateProjectForm() {
         <ol className="space-y-5">
           {([['Capture', 'Add what the client has told you.', FileText], ['Clarify', 'Resolve what is vague or missing.', MessageSquare], ['Compile', 'Turn the scope into a checked brief.', ScanSearch]] as const).map(([name, text, Icon]) => <li key={name} className="flex gap-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10"><Icon aria-hidden className="h-5 w-5" /></span><div><p className="font-display text-xl">{name}</p><p className="text-sm text-white/70">{text}</p></div></li>)}
         </ol>
-        <p className="mt-6 border-t border-white/10 pt-4 text-sm text-white/70">After creation you land in the project’s workspace. Adding requirements and compiling arrive in the next stage.</p>
+        <p className="mt-6 border-t border-white/10 pt-4 text-sm text-white/70">After creation you land in the workspace, ready for what your client said.</p>
       </aside>
     </div>
   </div>;

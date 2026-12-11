@@ -70,7 +70,7 @@ export function ProjectOverview({ job, loading, base }: { job: Job | null; loadi
     <section>
       <Title>Quick actions</Title>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {actions.map(([tab, label, Icon]) => <Link key={tab} href={`${base}?tab=${tab}`} className={`${card} hover:border-primary`}><Icon aria-hidden className="h-6 w-6 text-primary" /><p className="mt-3 font-semibold text-ink">{label}</p><p className="text-xs text-ink-muted">{tab === 'sources' || tab === 'compile' ? 'Open workspace' : 'Workflow not built yet'}</p></Link>)}
+        {actions.map(([tab, label, Icon]) => <Link key={tab} href={`${base}?tab=${tab}`} className={`${card} hover:border-primary`}><Icon aria-hidden className="h-6 w-6 text-primary" /><p className="mt-3 font-semibold text-ink">{label}</p><p className="text-xs text-ink-muted">{tab === 'brief' ? 'Arrives in a later stage' : 'Open workspace'}</p></Link>)}
       </div>
     </section>
   </div>;
