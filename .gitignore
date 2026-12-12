@@ -43,6 +43,7 @@ next-env.d.ts
 
 # Local backup scaffold — not part of the final application
 /app-scaffold/
+supabase/.temp/
 
 # Dashboard local installers and backups
 .dashboard-backup-*/
