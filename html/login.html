@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BriefReady | Sign in</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/login.css">
+</head>
+<body>
+  <!-- background decoration -->
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="ring ring-1"></div>
+  <div class="ring ring-2"></div>
+  <svg class="star s1" viewBox="0 0 24 24"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12z"/></svg>
+  <svg class="star s2" viewBox="0 0 24 24"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12z"/></svg>
+  <svg class="star s3" viewBox="0 0 24 24"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12z"/></svg>
+  <svg class="star s4" viewBox="0 0 24 24"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12z"/></svg>
+
+  <header class="top">
+    <a class="logo" href="#">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><g stroke="#6d3ee0" stroke-width="3.2" stroke-linecap="round"><path d="M20 4v32M4 20h32M9 9l22 22M31 9L9 31"/></g></svg>
+      <span>BriefReady</span>
+    </a>
+    <a class="btn-pill" href="#">&larr; Back to Home</a>
+  </header>
+
+  <main class="stage">
+    <section class="card" aria-live="polite">
+      <div class="symbol" aria-hidden="true">
+        <span class="brace">{</span>
+        <svg viewBox="0 0 40 40"><g stroke="#6d3ee0" stroke-width="3" stroke-linecap="round"><path d="M20 5v30M5 20h30M10 10l20 20M30 10L10 30"/></g></svg>
+        <span class="brace">}</span>
+      </div>
+      <span class="chip"><i>+</i> Turn Chaos into Clarity</span>
+
+      <!-- LOGIN -->
+      <div id="loginView">
+        <h1>Welcome <em>back.</em></h1>
+        <p class="sub">Sign in to continue building clearer, stronger project briefs.</p>
+        <form id="loginForm" novalidate>
+          <div class="field">
+            <label for="lu">Username</label>
+            <input id="lu" type="text" placeholder="Enter your username" autocomplete="username">
+            <small class="err"></small>
+          </div>
+          <div class="field">
+            <label for="lp">Password</label>
+            <div class="pw">
+              <input id="lp" type="password" placeholder="Enter your password" autocomplete="current-password">
+              <button type="button" class="toggle" data-target="lp" aria-pressed="false">Show</button>
+            </div>
+            <small class="err"></small>
+          </div>
+          <div class="row">
+            <label class="check"><input type="checkbox" id="remember"> Remember me</label>
+            <a class="link" href="#">Forgot password?</a>
+          </div>
+          <button class="cta" type="submit">Sign In &rarr;</button>
+        </form>
+        <div class="or"><span>OR</span></div>
+        <p class="switch">New to BriefReady? <button type="button" class="link" data-view="signup">Sign up</button></p>
+      </div>
+
+      <!-- SIGN UP -->
+      <div id="signupView" hidden>
+        <h1>Create your <em>account.</em></h1>
+        <p class="sub">Start turning vague requests into project-ready briefs.</p>
+        <form id="signupForm" novalidate>
+          <div class="field">
+            <label for="su">Username</label>
+            <input id="su" type="text" placeholder="Choose a username" autocomplete="username">
+            <small class="err"></small>
+          </div>
+          <div class="field">
+            <label for="se">Email address</label>
+            <input id="se" type="email" placeholder="you@example.com" autocomplete="email">
+            <small class="err"></small>
+          </div>
+          <div class="field">
+            <label for="sp">Password</label>
+            <div class="pw">
+              <input id="sp" type="password" placeholder="Create a password" autocomplete="new-password">
+              <button type="button" class="toggle" data-target="sp" aria-pressed="false">Show</button>
+            </div>
+            <small class="err"></small>
+          </div>
+          <div class="field">
+            <label for="sc">Confirm password</label>
+            <div class="pw">
+              <input id="sc" type="password" placeholder="Re-enter your password" autocomplete="new-password">
+              <button type="button" class="toggle" data-target="sc" aria-pressed="false">Show</button>
+            </div>
+            <small class="err"></small>
+          </div>
+          <button class="cta" type="submit">Create Account</button>
+        </form>
+        <div class="or"><span>OR</span></div>
+        <p class="switch">Already have an account? <button type="button" class="link" data-view="login">Log in</button></p>
+      </div>
+
+      <p class="notice" id="notice" hidden></p>
+    </section>
+  </main>
+
+  <script src="../js/login.js"></script>
+</body>
+</html>
