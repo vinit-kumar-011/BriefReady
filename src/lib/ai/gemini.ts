@@ -238,6 +238,7 @@ function safeLog(
 
 export async function extractCandidates(
   sourceText: string,
+  beforeRequest: () => Promise<void>,
 ): Promise<ExtractionResult> {
   if (
     typeof sourceText !== "string" ||
@@ -259,6 +260,10 @@ export async function extractCandidates(
 
   try {
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      // Deliberately outside the provider retry catch.
+      // Rate-limit and infrastructure errors must propagate unchanged.
+      await beforeRequest();
+
       try {
         const response = await ai.models.generateContent({
           model,
