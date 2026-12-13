@@ -1,21 +1,21 @@
-Signed in as both users.
+﻿Signed in as both users.
 
 PASS  listJobs as A  -> HTTP 200 (expected 200)
 PASS  listJobs without login  -> HTTP 401 (expected 401) UNAUTHORIZED: Please sign in again.
 PASS  createJob as A  -> HTTP 201 (expected 201)
-      job b630acfd-177e-430c-bc32-6ab37a369c99  scopeRevision=0 verdict=failed
+      job 4435099c-ca7f-43e2-978f-9baef87ae57c  scopeRevision=0 verdict=failed
 PASS  getJob as A  -> HTTP 200 (expected 200)
 PASS  getJob as B (must be hidden)  -> HTTP 404 (expected 404) NOT_FOUND: This item is not available.
 PASS  createJob with extra field  -> HTTP 400 (expected 400) VALIDATION_ERROR: The request is not valid.
 PASS  publish as A  -> HTTP 201 (expected 201)
-      link: http://localhost:3000/q/lawyKq4HjgdzCiyRItZUjGkI16Gtwo8jVyzBD04hHcM
+      link: http://localhost:3000/q/zG6TmlidyoQIhpiN5XDqVEmvN07Ogachs79pbB7m9IY
 PASS  publish again (one link only)  -> HTTP 409 (expected 409) LINK_EXISTS: A question link is already active. Revoke it before publishing a new one.
 PASS  public GET form (no login)  -> HTTP 200 (expected 200)
       title="Smoke test salon site" questions=1
 PASS  public submit  -> HTTP 201 (expected 201)
 PASS  public submit again  -> HTTP 409 (expected 409) ALREADY_SUBMITTED: These answers were already sent. Thank you!
 PASS  public GET after submit  -> HTTP 409 (expected 409) ALREADY_SUBMITTED: These answers were already sent. Thank you!
-      response b883bbe9-f973-4bbe-bfc8-6485290208b2 state=submitted stale=false preview=yes
+      response 9d20aed4-7521-455e-8edf-a0707b481539 state=submitted stale=false preview=yes
 PASS  review accept as B (must be hidden)  -> HTTP 404 (expected 404) NOT_FOUND: This item is not available.
 PASS  review with old revision  -> HTTP 409 (expected 409) REVISION_CONFLICT: The project changed. Refresh before retrying.
 PASS  review accept as A  -> HTTP 200 (expected 200)
