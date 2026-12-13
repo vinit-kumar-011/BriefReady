@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Client Clarification | BriefReady</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<link rel="stylesheet" href="../css/question.css">
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M5 5l14 14M19 5 5 19"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H6zM14 2v5h5M9 13h7M9 17h7"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><path d="M21 12V6H3v13h10M3 7l9 6 9-6M15 18l2 2 4-4"/></symbol>
+  <symbol id="i-unlink" viewBox="0 0 24 24"><path d="M10 14l-2 2a3 3 0 0 1-4-4l3-3M14 10l2-2a3 3 0 0 1 4 4l-3 3M4 4l16 16"/></symbol>
+  <symbol id="i-offline" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M6 13a9 9 0 0 1 12 0M10 17a3 3 0 0 1 4 0M4 3l16 18"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></symbol>
+</svg>
+<div class="decor" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><b>✦</b><b>✦</b><b>✦</b><b>✦</b></div>
+
+<header class="bar">
+  <span class="brand"><svg><use href="#i-logo"/></svg>BriefReady</span>
+  <span class="bar-end">
+    <button id="theme" type="button" aria-label="Toggle dark mode"><svg><use href="#i-sun"/></svg></button>
+    <span class="secure"><svg><use href="#i-lock"/></svg>Secure &amp; Private</span>
+  </span>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="chip">Client Clarification</p>
+    <h1>A little <em>clarity</em> goes a long way.</h1>
+    <p>Help your freelancer understand exactly what you need by answering a few quick questions.</p>
+  </section>
+
+  <div id="flow">
+    <section class="card project">
+      <span class="orb"><svg><use href="#i-file"/></svg></span>
+      <div class="info">
+        <span class="small">Project</span>
+        <h2 id="title"><span class="line"></span></h2>
+        <p>Your answers help clarify open points before work is finalized.</p>
+      </div>
+      <div class="count"><span class="orb q">?</span><div>Questions<strong id="count">—</strong></div></div>
+    </section>
+
+    <div id="progress" hidden>
+      <span id="progress-text"></span>
+      <progress id="bar" value="0" max="1" aria-labelledby="progress-text"></progress>
+    </div>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <form id="form" novalidate>
+      <div id="questions"></div>
+      <div class="submit">
+        <button id="submit" class="primary" disabled><svg><use href="#i-send"/></svg><span>Submit Answers</span> →</button>
+        <p><svg><use href="#i-lock"/></svg>Your freelancer will review your responses.</p>
+      </div>
+    </form>
+  </div>
+
+  <section id="result" class="card result" tabindex="-1" hidden></section>
+  <noscript><p class="status">Please enable JavaScript to answer this questionnaire.</p></noscript>
+</main>
+
+<footer>
+  <span class="brand"><svg><use href="#i-logo"/></svg>BriefReady</span>
+  <span class="tag">Debug your requirements. Before you build.</span>
+  <span class="powered">Powered by BriefReady</span>
+</footer>
+<script src="../js/question.js"></script>
+</body>
+</html>
