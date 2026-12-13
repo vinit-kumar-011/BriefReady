@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { FileCheck2, Menu, X } from 'lucide-react';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 
 // Mobile top bar + slide-over drawer. The drawer body (sidebar content) is passed in as children.
 export function MobileNav({ children }: { children: ReactNode }) {
@@ -31,6 +32,7 @@ export function MobileNav({ children }: { children: ReactNode }) {
           </span>
           <span className="font-display text-lg text-primary-dark">BriefReady</span>
         </span>
+        <div className="flex items-center gap-2"><ThemeToggle />
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -40,7 +42,7 @@ export function MobileNav({ children }: { children: ReactNode }) {
           className="flex h-11 w-11 items-center justify-center rounded-xl text-primary-dark hover:bg-lavenderSoft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <Menu aria-hidden className="h-5 w-5" />
-        </button>
+        </button></div>
       </header>
 
       {open && (

@@ -4,7 +4,7 @@ export function PageDecor() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 bottom-0 top-[56rem] -z-10 overflow-hidden"
+      className="br-theme-decor pointer-events-none absolute inset-x-0 bottom-0 top-[56rem] -z-10 overflow-hidden"
     >
       <div className="absolute -right-40 top-4 size-[26rem] rounded-full bg-[radial-gradient(circle,rgba(167,123,240,0.3),transparent_65%)] blur-2xl" />
       <div className="absolute -left-48 top-[34rem] size-[30rem] rounded-full bg-[radial-gradient(circle,rgba(167,123,240,0.28),transparent_65%)] blur-2xl" />

@@ -1,9 +1,15 @@
 @import "tailwindcss";
 @import "../styles/motion.css";
+@import "../styles/theme.css";
 
 :root {
   --background: #f6f1ff;
   --foreground: #1f1237;
+  --br-ink: #21172F;
+  --br-muted-ink: #5b5073;
+  --br-violet-deep: #3f1a78;
+  --br-violet-brand: #6a2fc2;
+  --br-violet-soft: #ede4ff;
 }
 
 @theme inline {
@@ -12,11 +18,11 @@
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-serif: var(--font-serif-display), Georgia, "Times New Roman", serif;
-  --color-ink: #21172F;
-  --color-muted-ink: #5b5073;
-  --color-violet-deep: #3f1a78;
-  --color-violet-brand: #6a2fc2;
-  --color-violet-soft: #ede4ff;
+  --color-ink: var(--br-ink);
+  --color-muted-ink: var(--br-muted-ink);
+  --color-violet-deep: var(--br-violet-deep);
+  --color-violet-brand: var(--br-violet-brand);
+  --color-violet-soft: var(--br-violet-soft);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -51,9 +57,9 @@ body {
   --shadow-card: 0 8px 24px -12px rgba(45,25,73,0.10);
   --shadow-pop: 0 12px 40px -16px rgba(120,66,184,0.35);
 }
-@utility bg-gradient-primary { background-image: linear-gradient(135deg,#7842B8,#51268B); }
-@utility bg-gradient-soft { background-image: linear-gradient(135deg,#F7F3FD,#EADBF8); }
-@utility bg-gradient-sidebar { background-image: linear-gradient(180deg,#2D1949,#1A0E2B); }
+@utility bg-gradient-primary { background-image: var(--br-gradient-primary, linear-gradient(135deg,#7842B8,#51268B)); }
+@utility bg-gradient-soft { background-image: var(--br-gradient-soft, linear-gradient(135deg,#F7F3FD,#EADBF8)); }
+@utility bg-gradient-sidebar { background-image: var(--br-gradient-sidebar, linear-gradient(180deg,#2D1949,#1A0E2B)); }
 @layer base {
   .br-shell, .br-shell *, .br-shell ::before, .br-shell ::after { border-color: var(--color-gray-200, currentColor); }
 }

@@ -1,0 +1,63 @@
+/* Shared theme overrides; existing light palette is retained. */
+:root { color-scheme: light; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #15101f;
+  --foreground: #f0e9f9;
+  --br-ink: #eee8f7;
+  --br-muted-ink: #bcb0cc;
+  --br-violet-deep: #e3ccff;
+  --br-violet-brand: #c3a0f6;
+  --br-violet-soft: #342449;
+  --color-bg: #181222;
+  --color-sidebar: #e5d8f6;
+  --color-primary: #c39af5;
+  --color-primary-dark: #e2c8ff;
+  --color-surface: #241b31;
+  --color-lavenderSoft: #352747;
+  --color-lavender-soft: #352747;
+  --color-accent: #80629f;
+  --color-ink-muted: #b7a9c6;
+  --color-line: #453650;
+  --color-verdict-failed: #fda4af;
+  --color-verdict-warning: #fcd38b;
+  --color-verdict-compiled: #86efac;
+  --shadow-card: 0 8px 24px -12px rgba(0,0,0,.65);
+  --shadow-pop: 0 12px 40px -16px rgba(119,79,173,.45);
+  --br-gradient-primary: linear-gradient(135deg,#8050bb,#613394);
+  --br-gradient-soft: linear-gradient(135deg,#181222,#291c39);
+  --br-gradient-sidebar: linear-gradient(180deg,#251a35,#130e1c);
+}
+.br-theme-sun { display: none; }
+:root[data-theme="dark"] .br-theme-sun { display: inline-block; }
+:root[data-theme="dark"] .br-theme-moon { display: none; }
+/* Marketing glass is a surface, not white text on a solid purple control. */
+:root[data-theme="dark"] .br-theme-decor { opacity: .18; }
+:root[data-theme="dark"] .br-marketing :is(.bg-white, .bg-white\/35, .bg-white\/45, .bg-white\/50, .bg-white\/60, .bg-white\/65, .bg-white\/70, .bg-white\/80, .bg-white\/90),
+:root[data-theme="dark"] .br-shell :is(.bg-white, .bg-white\/60, .bg-white\/70, .bg-white\/80, .bg-white\/85, .bg-white\/90) {
+  background-color: var(--color-surface);
+}
+:root[data-theme="dark"] .br-marketing :is(.border-white, .border-white\/70, .border-white\/80, .border-white\/90) { border-color: var(--color-line); }
+:root[data-theme="dark"] .br-marketing :is(.from-white\/40, .from-white\/90) { --tw-gradient-from: var(--color-surface); }
+:root[data-theme="dark"] :is(.bg-primary, .bg-violet-deep) { background-color: #7444ab; }
+:root[data-theme="dark"] :is(.hover\:bg-primary-dark, .hover\:bg-violet-deep):hover { background-color: #653594; }
+:root[data-theme="dark"] .bg-sidebar\/60 { background-color: rgb(15 10 22 / .72); }
+:root[data-theme="dark"] :is(.text-red-600, .text-red-700, .text-red-800, .text-rose-700) { color: #fda4af; }
+:root[data-theme="dark"] :is(.text-amber-600, .text-amber-700, .text-amber-800, .text-yellow-700) { color: #fcd38b; }
+:root[data-theme="dark"] :is(.text-emerald-600, .text-emerald-700, .text-green-700) { color: #86efac; }
+:root[data-theme="dark"] :is(.bg-red-50, .bg-rose-50) { background-color: #492331; }
+:root[data-theme="dark"] :is(.bg-amber-50, .bg-yellow-50) { background-color: #43301c; }
+:root[data-theme="dark"] :is(.bg-emerald-50, .bg-emerald-100, .bg-green-50) { background-color: #1e3b30; }
+:root[data-theme="dark"] :is(.border-red-200, .border-red-300) { border-color: #804456; }
+:root[data-theme="dark"] :is(.border-amber-200, .border-amber-300) { border-color: #876633; }
+:root[data-theme="dark"] .br-shell :is(input,textarea,select) { accent-color: #a77be1; }
+@media (prefers-reduced-motion: no-preference) {
+  body { transition: background-color 180ms ease, color 180ms ease; }
+}
+@media print {
+  :root[data-theme="dark"] { color-scheme: light; }
+  :root[data-theme="dark"] .brief-print, :root[data-theme="dark"] .brief-print * {
+    color: #21172f !important; background-color: transparent !important; border-color: #d6cde1 !important;
+  }
+  :root[data-theme="dark"] .brief-print { background-color: #fff !important; }
+}

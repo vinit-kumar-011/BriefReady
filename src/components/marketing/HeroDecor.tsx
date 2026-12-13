@@ -4,7 +4,7 @@ export function HeroDecor() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[56rem] overflow-hidden"
+      className="br-theme-decor pointer-events-none absolute inset-x-0 top-0 -z-10 h-[56rem] overflow-hidden"
     >
       <div className="absolute inset-x-0 top-0 h-[640px] bg-[radial-gradient(ellipse_70%_60%_at_50%_0%,rgba(255,255,255,0.95),rgba(255,255,255,0)_70%)]" />
 

@@ -9,5 +9,5 @@ const serifDisplay = Newsreader({
 });
 
 export default function MarketingLayout({ children }: { children: ReactNode }) {
-  return <div className={serifDisplay.variable}>{children}</div>;
+  return <div className={`br-marketing ${serifDisplay.variable}`}>{children}</div>;
 }

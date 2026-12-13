@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { BrandMark } from '@/components/brand/BrandMark';
 import { AppButton } from '@/components/ui/app-button';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { browserAuth } from '@/lib/supabase/browser';
 
 const field = 'br-motion-field mt-2 w-full rounded-xl border border-line bg-bg/80 px-4 py-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-accent';
@@ -73,10 +74,10 @@ export function AuthPage() {
     </div>
     <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-5 sm:px-8">
       <Link href="/" aria-label="BriefReady home"><BrandLogo /></Link>
-      <Link href="/" className="br-motion-button inline-flex items-center gap-2 rounded-full bg-gradient-primary px-4 py-2.5 text-xs font-semibold text-white shadow-pop sm:text-sm"><ArrowLeft aria-hidden className="size-4" />Back to Home</Link>
+      <div className="flex items-center gap-2"><ThemeToggle /><Link href="/" className="br-motion-button inline-flex items-center gap-2 rounded-full bg-gradient-primary px-4 py-2.5 text-xs font-semibold text-white shadow-pop sm:text-sm"><ArrowLeft aria-hidden className="size-4" /><span className="hidden sm:inline">Back to Home</span><span className="sm:hidden">Home</span></Link></div>
     </header>
     <main className="flex flex-1 items-center justify-center px-4 pb-12 pt-4 sm:py-10">
-      <section aria-labelledby="auth-heading" className="br-motion-enter w-full max-w-[440px] rounded-[28px] border border-line bg-white/85 p-6 shadow-pop backdrop-blur-xl sm:p-9">
+      <section aria-labelledby="auth-heading" className="br-motion-enter w-full max-w-[440px] rounded-[28px] border border-line bg-surface/85 p-6 shadow-pop backdrop-blur-xl sm:p-9">
         <div className="flex flex-col items-center text-center">
           <div aria-hidden className="mb-3 flex items-center gap-2 text-accent"><span className="font-display text-5xl">{'{'}</span><BrandMark className="size-12 text-primary" /><span className="font-display text-5xl">{'}'}</span></div>
           <span className="rounded-full bg-lavenderSoft px-4 py-1.5 text-xs font-semibold text-primary-dark">✦ Turn Chaos into Clarity</span>
