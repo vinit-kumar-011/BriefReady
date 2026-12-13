@@ -643,3 +643,64 @@ ChatGPT assisted planning, architecture, documentation and presentation preparat
 [Back to top](#briefready)
 
 </div>
+
+
+## Backend (contract v4.1.2)
+
+**Owners:** Ayusman Rath (platform: auth, guards, adapters, operations, deploy) · Prateek Panigrahi (compiler, analysis, patch commands, AI compile)
+
+**Live:** https://briefready-pied-one.vercel.app
+
+### Stack
+Next.js 16 App Router (route handlers) · Supabase (Postgres + Auth + RLS, region Mumbai) · Zod contract v4.1.2 · Google Gemini (`gemini-3.5-flash-lite`) via `@google/genai` · Vercel
+
+### API
+Every request must send the header `X-BriefReady-Contract: 4.1.2`. Every response uses the envelope `{ ok, contractVersion, data | error }`.
+
+| Method | Path | Who | What |
+| --- | --- | --- | --- |
+| GET | `/api/jobs` | owner | List my jobs |
+| POST | `/api/jobs` | owner | Create a job |
+| GET | `/api/jobs/[id]` | owner | Get one job |
+| PATCH | `/api/jobs/[id]` | owner | Edit (cosmetic or scope change, with revision check) |
+| POST | `/api/jobs/[id]/compile` | owner | AI compile of the client request (limit: 5 per owner) |
+| POST | `/api/jobs/[id]/questions` | owner | Publish a client question link |
+| POST | `/api/jobs/[id]/revoke` | owner | Revoke the active link |
+| POST | `/api/jobs/[id]/review` | owner | Accept / reopen / dismiss a client response |
+| GET | `/api/q/[token]` | public | Client opens the question form |
+| POST | `/api/q/[token]` | public | Client submits answers (one submit per link) |
+
+### Security
+- Owner routes need a Supabase session; other users' jobs always return 404.
+- Non-GET requests are checked for same Origin and JSON content type; body limit 64 KB; source text limit 10,000 characters.
+- Public links: 32-byte random tokens, only the SHA-256 hash is stored; rate limits per IP and per token (fail closed).
+- RLS blocks direct REST/RPC access with the public key; the service-role key is used only on the server.
+- AI output is validated with Zod; the AI only proposes, code decides.
+- Checked: no server secret appears in the built browser files (`.next/static`).
+
+### Environment variables
+Create `.env.local` (never commit it):
+```
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-3.5-flash-lite
+APP_URL=http://localhost:3000
+RATE_LIMIT_SALT=
+```
+
+### Run and test
+```
+npm ci
+npm run dev
+npm run typecheck
+npm run test:contract
+node --env-file=.env.local scripts/smoke-backend.mjs <emailA> <passA> <emailB> <passB>
+node --env-file=.env.local scripts/backend-gates.mjs <emailA> <passA> <emailB> <passB>
+```
+
+### Evidence
+- `docs/evidence-backend-smoke.txt`, `docs/evidence-backend-gates.txt`: local, after merging PR #7 (smoke all PASS, gates 40/40)
+- `docs/evidence-live-smoke.txt`, `docs/evidence-live-gates.txt`: live on Vercel (smoke all PASS, gates 40/40)
+- Contract tests: 60/60 (6 files)

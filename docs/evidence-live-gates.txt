@@ -1,0 +1,63 @@
+﻿Target: https://briefready-pied-one.vercel.app
+
+Signed in as both users.
+
+== G1 compile a real client request ==
+PASS  compile salon request as A  -> HTTP 200
+      scopeRevision=2 verdict=failed sources=1 requirements=5 activeTests=5 nextQuestions=3
+PASS  compile saved exactly one original source
+PASS  compile did not auto-confirm anything (AI proposes, code verifies)
+
+== T08 two accounts / wrong job ID ==
+PASS  B cannot compile A's job  -> HTTP 404 NOT_FOUND: This item is not available.
+PASS  B cannot PATCH A's job  -> HTTP 404 NOT_FOUND: This item is not available.
+PASS  unknown job id gives 404  -> HTTP 404 NOT_FOUND: This item is not available.
+PASS  malformed job id gives 404  -> HTTP 404 NOT_FOUND: This item is not available.
+
+== T17 oversized source ==
+PASS  10,001-character source rejected (no truncation, no model call)  -> HTTP 400 VALIDATION_ERROR: The request is not valid.
+PASS  body over 64 KB rejected  -> HTTP 413 PAYLOAD_TOO_LARGE: The request is too large.
+
+== T23 direct REST/RPC with the public key ==
+PASS  REST read jobs is denied  -> HTTP 401
+PASS  REST insert jobs is denied  -> HTTP 401
+PASS  RPC br_review is denied  -> HTTP 404
+PASS  RPC br_rate_limit is denied  -> HTTP 401
+
+== T09 invalid / unknown links ==
+PASS  malformed token gives 404  -> HTTP 404 NOT_FOUND: This item is not available.
+PASS  unknown well-formed token gives 404  -> HTTP 404 NOT_FOUND: This item is not available.
+PASS  submit to unknown token is refused  -> HTTP 400 VALIDATION_ERROR: The request is not valid.
+
+== T19 cosmetic edit during client submission ==
+PASS  publish link on compiled job  -> HTTP 201
+PASS  cosmetic PATCH succeeds  -> HTTP 200
+PASS  scope revision unchanged by cosmetic edit  -> 2 -> 2
+PASS  doc revision increased  -> 0 -> 1
+PASS  public form shows the live (edited) title  -> Glow Studio salon website (edited)
+PASS  client submit succeeds  -> HTTP 201
+PASS  response is current (not stale) after cosmetic edit
+PASS  accept works after cosmetic edit  -> HTTP 200
+
+== T20 material scope change during submission ==
+PASS  material PATCH (appendClarification) succeeds  -> HTTP 200
+PASS  scope revision increased  -> 2 -> 3
+PASS  old link still accepts the answer (stored for history)  -> HTTP 201
+PASS  response is marked stale
+PASS  no review preview for a stale response
+PASS  accepting a stale response is refused (STALE_RESPONSE)  -> HTTP 409 STALE_RESPONSE: This response no longer matches the current project. You can dismiss it or publish new questions.
+PASS  dismissing the stale response works  -> HTTP 200
+
+== T22 concurrent submit / revoke / review ==
+      (waiting 60 s so the public rate limits from the steps above reset)
+PASS  4 parallel submits: exactly one 201  -> 409,201,409,409
+PASS  4 parallel submits: the others are 409/429, never 500  -> 409,201,409,409
+PASS  exactly one response stored  -> 1
+PASS  2 parallel accepts: exactly one 200  -> 200,409
+PASS  2 parallel accepts: the other is 409  -> 200,409
+PASS  scope revision increased exactly once  -> 2 -> 3
+PASS  submit vs revoke: revoke always 200  -> HTTP 200
+PASS  submit vs revoke: submit is 201 (before) or 404 (after), never 500  -> HTTP 404 NOT_FOUND: This item is not available.
+PASS  submit vs revoke: stored responses match the submit result  -> 0 stored
+
+Done: 40 PASS, 0 FAIL, 0 SKIP
