@@ -5,6 +5,7 @@ import { cn } from '@/lib/dashboard/cn';
 import { displayFont, sansFont } from './fonts';
 import { MobileNav } from './MobileNav';
 import { NavLinks } from './NavLinks';
+import { SignOutButton } from '@/components/auth/SignOutButton';
 import '@/styles/app-shell.css';
 
 function SidebarBody() {
@@ -20,6 +21,7 @@ function SidebarBody() {
       <div className="mt-auto border-t border-white/10 pt-4 text-xs leading-relaxed text-white/60">
         <p>Debug your requirements. Before you build.</p>
         <p className="mt-2 text-white/40">Contract v{CONTRACT_VERSION}</p>
+        <SignOutButton />
       </div>
     </>
   );
