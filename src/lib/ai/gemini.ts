@@ -1,4 +1,3 @@
-
 import "server-only";
 
 import { GoogleGenAI, Type } from "@google/genai";
@@ -35,17 +34,18 @@ Do not output IDs, verdicts, confirmation decisions, mappings,
 reviewed flags, tests or database instructions.
 `;
 
-const stringSchema = (maxLength: number): Schema => ({
-  type: Type.STRING,
-  minLength: "1",
-  maxLength: String(maxLength),
-});
+// Gemini rejects schemas with many length/count limits ("too many states for serving").
+// So the provider schema only fixes the SHAPE (fields, types, enums, required).
+// All limits are still enforced afterwards by Zod: Extraction.safeParse(...) below.
+const stringSchema = (maxLength: number): Schema => {
+  void maxLength;
+  return { type: Type.STRING };
+};
 
-const nullableStringSchema = (maxLength: number): Schema => ({
-  type: Type.STRING,
-  nullable: true,
-  maxLength: String(maxLength),
-});
+const nullableStringSchema = (maxLength: number): Schema => {
+  void maxLength;
+  return { type: Type.STRING, nullable: true };
+};
 
 const enumSchema = (values: readonly string[]): Schema => ({
   type: Type.STRING,
@@ -65,8 +65,8 @@ const candidateSchema: Schema = {
       type: Type.OBJECT,
       nullable: true,
       properties: {
-        before: { type: Type.STRING, maxLength: "200" },
-        after: { type: Type.STRING, maxLength: "200" },
+        before: { type: Type.STRING },
+        after: { type: Type.STRING },
       },
       required: ["before", "after"],
     },
@@ -81,12 +81,10 @@ const candidateSchema: Schema = {
     vagueTerms: {
       type: Type.ARRAY,
       items: { type: Type.STRING },
-      maxItems: "20",
     },
     boundaryFlags: {
       type: Type.ARRAY,
       items: enumSchema(BOUNDARY_KEYS),
-      maxItems: "20",
     },
   },
   required: [
@@ -110,7 +108,6 @@ const extractionSchema: Schema = {
     requirements: {
       type: Type.ARRAY,
       items: candidateSchema,
-      maxItems: "60",
     },
     suggestions: {
       type: Type.ARRAY,
@@ -122,12 +119,10 @@ const extractionSchema: Schema = {
         },
         required: ["description", "reason"],
       },
-      maxItems: "30",
     },
     diagnostics: {
       type: Type.ARRAY,
       items: stringSchema(500),
-      maxItems: "30",
     },
   },
   required: ["requirements", "suggestions", "diagnostics"],
@@ -313,6 +308,7 @@ export async function extractCandidates(
         return validated.data;
       } catch (error) {
         const code = classifyProviderError(error);
+        
         const retryable = isRetryable(code);
         const durationMs = Date.now() - startedAt;
 
