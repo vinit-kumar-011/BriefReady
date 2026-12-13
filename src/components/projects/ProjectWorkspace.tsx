@@ -90,7 +90,7 @@ export function ProjectWorkspace() {
           {notes.join(" ")}
         </div>
       )}
-      <header className="flex flex-wrap items-end justify-between gap-4">
+      <header className="br-motion-enter flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="break-words font-display text-3xl text-primary-dark sm:text-4xl">{job?.title ?? DASH}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-ink-muted">

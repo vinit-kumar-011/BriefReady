@@ -49,7 +49,7 @@ export function MobileNav({ children }: { children: ReactNode }) {
             type="button"
             aria-label="Close navigation"
             onClick={() => setOpen(false)}
-            className="absolute inset-0 bg-sidebar/60 backdrop-blur-sm"
+            className="br-motion-fade absolute inset-0 bg-sidebar/60 backdrop-blur-sm"
           />
           <aside
             id="mobile-nav"
@@ -59,7 +59,7 @@ export function MobileNav({ children }: { children: ReactNode }) {
             onClick={(event) => {
               if ((event.target as HTMLElement).closest('a')) setOpen(false);
             }}
-            className="relative flex h-full w-72 max-w-[85%] flex-col bg-gradient-sidebar p-5 text-white shadow-pop"
+            className="br-motion-drawer relative flex h-full w-72 max-w-[85%] flex-col bg-gradient-sidebar p-5 text-white shadow-pop"
           >
             <button
               type="button"

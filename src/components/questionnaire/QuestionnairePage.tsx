@@ -109,7 +109,7 @@ export function QuestionnairePage({ token }: { token: string | null }) {
     }
   }
 
-  const field = 'mt-2 w-full rounded-xl border border-line bg-bg p-3 text-sm text-ink';
+  const field = 'br-motion-field mt-2 w-full rounded-xl border border-line bg-bg p-3 text-sm text-ink';
   return (
     <div className="relative isolate flex min-h-screen flex-col overflow-hidden">
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
@@ -119,7 +119,7 @@ export function QuestionnairePage({ token }: { token: string | null }) {
       <QuestionnaireHeader />
       <main id="main" className="mx-auto w-full max-w-2xl flex-1 px-4 pb-12 pt-4 sm:px-6 sm:pt-8">
         {view === 'unavailable' ? <QuestionnaireUnavailable /> : view === 'received' ? (
-          <section role="status" className="rounded-card border border-line bg-surface p-8 text-center shadow-card">
+          <section role="status" className="br-motion-enter rounded-card border border-line bg-surface p-8 text-center shadow-card">
             <h1 className="font-display text-3xl text-sidebar">Answers received</h1>
             <p className="mt-3 text-ink-muted">Thank you. Your freelancer will review the answers before finalizing the scope.</p>
           </section>
@@ -130,14 +130,14 @@ export function QuestionnairePage({ token }: { token: string | null }) {
             {view === 'loading' ? <QuestionnaireLoading /> : view === 'error' ? (
               <QuestionnaireError onRetry={() => void load()} retrying={busy} retryIn={wait} />
             ) : form && (
-              <form onSubmit={submit} className="space-y-4">
+              <form onSubmit={submit} className="br-motion-stagger space-y-4">
                 {form.questions.map((q, i) => {
                   const value = draft[q.id] ?? {};
                   const option = q.options.find(o => o.id === value.optionId);
                   return <fieldset key={q.id} disabled={busy || uncertain} className="rounded-card border border-line bg-surface p-5 shadow-card">
                     <legend className="px-2 text-base font-semibold text-sidebar">{i + 1}. {q.wording}</legend>
                     {q.kind === 'choice' && q.options.map(o => (
-                      <label key={o.id} className="my-2 flex items-start gap-3 rounded-xl border border-line p-3 text-sm text-ink">
+                      <label key={o.id} className="br-motion-option my-2 flex items-start gap-3 rounded-xl border border-line p-3 text-sm text-ink">
                         <input type="radio" name={q.id} checked={value.optionId === o.id} onChange={() => setDraft(d => ({ ...d, [q.id]: { optionId: o.id } }))} />
                         {o.label}
                       </label>

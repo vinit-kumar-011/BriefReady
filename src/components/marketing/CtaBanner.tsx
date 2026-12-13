@@ -28,7 +28,7 @@ export function CtaBanner() {
 
         <Link
           href="/login"
-          className="relative inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-white px-8 text-sm font-medium text-violet-deep shadow-[0_0_30px_4px_rgba(255,255,255,0.35)] transition hover:bg-violet-soft focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+          className="br-motion-button relative inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-white px-8 text-sm font-medium text-violet-deep shadow-[0_0_30px_4px_rgba(255,255,255,0.35)] transition hover:bg-violet-soft focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
         >
           Get Started Free
           <ArrowRight className="size-3.5" aria-hidden="true" />

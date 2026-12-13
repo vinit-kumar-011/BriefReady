@@ -17,7 +17,7 @@ export function NavLinks() {
             href={href}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'relative flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+              'br-motion-nav relative flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
               active ? 'bg-white/10 text-white' : 'text-white/70 hover:bg-white/5 hover:text-white',
             )}
           >

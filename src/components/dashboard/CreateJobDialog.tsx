@@ -90,7 +90,7 @@ export function CreateJobDialog({ open, onClose }: Props) {
         // A click on the backdrop targets the <dialog> element itself.
         if (event.target === event.currentTarget && !busy) onClose();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-card border border-line bg-surface p-0 text-ink shadow-pop backdrop:bg-sidebar/60 backdrop:backdrop-blur-sm"
+      className="br-motion-dialog m-auto w-[calc(100%-2rem)] max-w-md rounded-card border border-line bg-surface p-0 text-ink shadow-pop backdrop:bg-sidebar/60 backdrop:backdrop-blur-sm"
     >
       <form onSubmit={handleSubmit} noValidate className="p-6">
         <div className="flex items-start justify-between gap-4">

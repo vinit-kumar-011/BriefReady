@@ -29,7 +29,7 @@ export function QuestionnaireIntro({ title, questionCount, loading }: Questionna
     questionCount === null ? null : `${questionCount} ${questionCount === 1 ? 'question' : 'questions'}`;
 
   return (
-    <section aria-labelledby="intro-heading">
+    <section aria-labelledby="intro-heading" className="br-motion-enter">
       <h1
         id="intro-heading"
         className="font-display text-4xl leading-[1.1] text-sidebar sm:text-5xl"

@@ -36,7 +36,7 @@ export function Navbar() {
 
           <Link
             href="/login"
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-gradient-to-b from-[#6a35b8] to-[#3a1568] px-6 text-sm font-medium text-white shadow-[0_12px_28px_-10px_rgba(74,31,143,0.7),inset_0_1px_0_rgba(255,255,255,0.25)] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-brand"
+            className="br-motion-button inline-flex h-11 items-center gap-2 rounded-full bg-gradient-to-b from-[#6a35b8] to-[#3a1568] px-6 text-sm font-medium text-white shadow-[0_12px_28px_-10px_rgba(74,31,143,0.7),inset_0_1px_0_rgba(255,255,255,0.25)] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-brand"
           >
             Get Started
             <ArrowRight className="size-3.5" aria-hidden="true" />
