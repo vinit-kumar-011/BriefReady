@@ -17,3 +17,8 @@ Backend evidence in docs/evidence-backend-gates.txt and docs/evidence-backend-sm
 6. Review integrated diff, record new evidence and promote only after team approval.
 
 No integrated build, browser, live database or deployment verification was performed by the GitHub connector.
+
+## Final promotion update
+- Backend follow-up: `ed3bdd33a6ffa475dfb8f2b099fe3da850ff705e`; includes live backend gate evidence (40/40), live smoke evidence, README additions and hardened auth callback. The callback keeps the backend's same-origin URL checks and provider error handling, with the integrated UI's dashboard default and login error message.
+- PR #5 review recorded APPROVED from PrateekPanigrahi2008. User confirmed local dashboard, source persistence and compilation worked, and explicitly requested promotion without further UI changes.
+- Live evidence applies to the backend deployment, not the combined frontend/backend release. Full integrated browser questionnaire, final build and deployed acceptance checks remain unverified by this integration session.

@@ -68,3 +68,4 @@ install-stage*.ps1
 .stage*-backup/
 .stage*-backup*/
 fix-stage5-encoding.ps1
+.vercel

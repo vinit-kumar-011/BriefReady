@@ -1,0 +1,28 @@
+﻿Signed in as both users.
+
+PASS  listJobs as A  -> HTTP 200 (expected 200)
+PASS  listJobs without login  -> HTTP 401 (expected 401) UNAUTHORIZED: Please sign in again.
+PASS  createJob as A  -> HTTP 201 (expected 201)
+      job ad828268-8ec8-45c8-b944-1b6b6fe2a843  scopeRevision=0 verdict=failed
+PASS  getJob as A  -> HTTP 200 (expected 200)
+PASS  getJob as B (must be hidden)  -> HTTP 404 (expected 404) NOT_FOUND: This item is not available.
+PASS  createJob with extra field  -> HTTP 400 (expected 400) VALIDATION_ERROR: The request is not valid.
+PASS  publish as A  -> HTTP 201 (expected 201)
+      link: https://briefready-pied-one.vercel.app/q/E0EjjUNPyZL-PFVmhRi-qEJ9KdQVjmcIHe76SGk8J3o
+PASS  publish again (one link only)  -> HTTP 409 (expected 409) LINK_EXISTS: A question link is already active. Revoke it before publishing a new one.
+PASS  public GET form (no login)  -> HTTP 200 (expected 200)
+      title="Smoke test salon site" questions=1
+PASS  public submit  -> HTTP 201 (expected 201)
+PASS  public submit again  -> HTTP 409 (expected 409) ALREADY_SUBMITTED: These answers were already sent. Thank you!
+PASS  public GET after submit  -> HTTP 409 (expected 409) ALREADY_SUBMITTED: These answers were already sent. Thank you!
+      response 34db9c84-ea87-4fe2-9ada-bc7b50c733fb state=submitted stale=false preview=yes
+PASS  review accept as B (must be hidden)  -> HTTP 404 (expected 404) NOT_FOUND: This item is not available.
+PASS  review with old revision  -> HTTP 409 (expected 409) REVISION_CONFLICT: The project changed. Refresh before retrying.
+PASS  review accept as A  -> HTTP 200 (expected 200)
+      scopeRevision 0 -> 1, verdict=failed
+PASS  review accept twice  -> HTTP 409 (expected 409) INVALID_STATE: This action is not allowed in the current state. Refresh and try again.
+PASS  revoke as A  -> HTTP 200 (expected 200)
+PASS  revoke again (idempotent)  -> HTTP 200 (expected 200)
+PASS  public GET after revoke  -> HTTP 404 (expected 404) NOT_FOUND: This item is not available.
+
+Done.
