@@ -42,7 +42,7 @@ export function ProjectOverview({ job, loading, base }: { job: Job | null; loadi
       {diagnostics[0] && <p className="mt-2 break-words text-sm text-ink">{diagnostics[0].message}</p>}
       {next && <Link href={`${base}?tab=${next.tab}`} className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-dark">{next.text}</Link>}
     </section>
-    <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <dl className="br-motion-stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
       {stats.map(([label, value]) => <div key={label} className={card}><dt className="text-xs text-ink-muted">{label}</dt><dd className="mt-2 font-display text-3xl text-primary-dark">{value ?? '—'}</dd></div>)}
     </dl>
     <section className={card}>
@@ -70,7 +70,7 @@ export function ProjectOverview({ job, loading, base }: { job: Job | null; loadi
     <section>
       <Title>Quick actions</Title>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {actions.map(([tab, label, Icon]) => <Link key={tab} href={`${base}?tab=${tab}`} className={`${card} hover:border-primary`}><Icon aria-hidden className="h-6 w-6 text-primary" /><p className="mt-3 font-semibold text-ink">{label}</p><p className="text-xs text-ink-muted">{'Open workspace'}</p></Link>)}
+        {actions.map(([tab, label, Icon]) => <Link key={tab} href={`${base}?tab=${tab}`} className={`br-motion-card ${card} hover:border-primary`}><Icon aria-hidden className="h-6 w-6 text-primary" /><p className="mt-3 font-semibold text-ink">{label}</p><p className="text-xs text-ink-muted">{'Open workspace'}</p></Link>)}
       </div>
     </section>
   </div>;

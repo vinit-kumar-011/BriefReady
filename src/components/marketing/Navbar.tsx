@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, ChevronDown, Menu, Sun } from "lucide-react";
+import { ArrowRight, ChevronDown, Menu } from "lucide-react";
 import { BrandLogo } from "@/components/brand/BrandLogo";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 const navLinks = [
   { label: "Product", href: "#product", hasMenu: true },
@@ -29,16 +30,14 @@ export function Navbar() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-3 justify-self-end sm:gap-5">
-          <span aria-hidden="true" className="hidden sm:inline-flex">
-            <Sun className="size-[18px] text-violet-deep" />
-          </span>
+        <div className="flex items-center gap-1.5 justify-self-end sm:gap-5">
+          <ThemeToggle />
 
           <Link
             href="/login"
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-gradient-to-b from-[#6a35b8] to-[#3a1568] px-6 text-sm font-medium text-white shadow-[0_12px_28px_-10px_rgba(74,31,143,0.7),inset_0_1px_0_rgba(255,255,255,0.25)] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-brand"
+            className="br-motion-button inline-flex h-11 items-center gap-2 rounded-full bg-gradient-to-b from-[#6a35b8] to-[#3a1568] px-3 text-xs font-medium text-white sm:px-6 sm:text-sm shadow-[0_12px_28px_-10px_rgba(74,31,143,0.7),inset_0_1px_0_rgba(255,255,255,0.25)] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-brand"
           >
-            Get Started
+            <span className="hidden min-[400px]:inline">Get Started</span><span className="min-[400px]:hidden">Start</span>
             <ArrowRight className="size-3.5" aria-hidden="true" />
           </Link>
 

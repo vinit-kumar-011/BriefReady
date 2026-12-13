@@ -1,0 +1,46 @@
+/* BriefReady CSS-only motion. Opt-in classes, no synthetic metrics or JS timers. */
+@keyframes br-enter {
+  from { opacity: .75; translate: 0 8px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes br-drawer-in {
+  from { opacity: .8; translate: -12px 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes br-dialog-in {
+  from { opacity: .8; scale: .98; }
+  to { opacity: 1; scale: 1; }
+}
+@keyframes br-fade {
+  from { opacity: .7; }
+  to { opacity: 1; }
+}
+.br-motion-option:has(input:checked) {
+  border-color: var(--color-primary);
+  background-color: var(--color-lavenderSoft);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .br-motion-button, .br-motion-card, .br-motion-nav, .br-motion-option, .br-motion-field {
+    transition-property: translate, scale, box-shadow, background-color, border-color, color, filter;
+    transition-duration: 180ms;
+    transition-timing-function: cubic-bezier(.2,.75,.25,1);
+  }
+  .br-motion-enter, .br-motion-stagger > * { animation: br-enter 300ms cubic-bezier(.2,.75,.25,1) backwards; }
+  .br-motion-stagger > :nth-child(2) { animation-delay: 40ms; }
+  .br-motion-stagger > :nth-child(3) { animation-delay: 80ms; }
+  .br-motion-stagger > :nth-child(4) { animation-delay: 120ms; }
+  .br-motion-stagger > :nth-child(5) { animation-delay: 150ms; }
+  .br-motion-stagger > :nth-child(6) { animation-delay: 180ms; }
+  .br-motion-dialog[open] { animation: br-dialog-in 220ms cubic-bezier(.2,.75,.25,1) backwards; }
+  .br-motion-dialog[open]::backdrop { animation: br-fade 180ms ease-out backwards; }
+  .br-motion-drawer { animation: br-drawer-in 220ms cubic-bezier(.2,.75,.25,1) backwards; }
+  .br-motion-fade { animation: br-fade 180ms ease-out backwards; }
+  .br-motion-button:not(:disabled):not([aria-disabled="true"]):active { scale: .98; }
+  .br-motion-card:is(button,a):not(:disabled):not([aria-disabled="true"]):active { scale: .985; }
+  @media (hover: hover) and (pointer: fine) {
+    .br-motion-button:not(:disabled):not([aria-disabled="true"]):hover { translate: 0 -1px; }
+    .br-motion-card:not(:disabled):not([aria-disabled="true"]):hover { translate: 0 -3px; box-shadow: var(--shadow-pop); }
+    .br-motion-nav:hover { translate: 2px 0; }
+    .br-motion-option:not(:has(input:disabled)):hover { border-color: var(--color-primary); }
+  }
+}

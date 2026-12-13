@@ -5,7 +5,7 @@ import { HeroIllustration } from "./HeroIllustration";
 export function Hero() {
   return (
     <section aria-labelledby="hero-heading" className="relative px-5 pb-24 pt-10 sm:px-8 lg:pt-14">
-      <div className="mx-auto flex max-w-[1100px] flex-col items-center text-center">
+      <div className="br-motion-stagger mx-auto flex max-w-[1100px] flex-col items-center text-center">
         <span className="inline-flex items-center gap-2 rounded-full border border-violet-brand/15 bg-white/70 px-4 py-1.5 text-[13px] font-medium text-violet-deep shadow-[0_6px_20px_-8px_rgba(106,47,194,0.4)] backdrop-blur">
           <span
             aria-hidden="true"
@@ -31,7 +31,7 @@ export function Hero() {
 
         <Link
           href="/login"
-          className="mt-9 inline-flex h-14 min-w-[14rem] items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#6a35b8] to-[#3a1568] px-10 text-base font-medium text-white shadow-[0_18px_40px_-12px_rgba(74,31,143,0.65),inset_0_1px_0_rgba(255,255,255,0.25)] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-brand"
+          className="br-motion-button mt-9 inline-flex h-14 min-w-[14rem] items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#6a35b8] to-[#3a1568] px-10 text-base font-medium text-white shadow-[0_18px_40px_-12px_rgba(74,31,143,0.65),inset_0_1px_0_rgba(255,255,255,0.25)] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-brand"
         >
           Get Started
           <ArrowRight className="size-4" aria-hidden="true" />

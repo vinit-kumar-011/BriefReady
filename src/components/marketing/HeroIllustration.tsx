@@ -28,7 +28,7 @@ export function HeroIllustration() {
   return (
     <figure
       aria-label="A client request is analyzed and becomes a verified brief"
-      className="mx-auto mt-14 flex w-full max-w-[1100px] flex-col items-center gap-0 lg:mt-16 lg:flex-row lg:justify-between"
+      className="br-motion-enter mx-auto mt-14 flex w-full max-w-[1100px] flex-col items-center gap-0 lg:mt-16 lg:flex-row lg:justify-between"
     >
       {/* Client request */}
       <div className={`w-full max-w-[380px] rounded-[1.75rem] p-6 lg:w-[370px] ${glassCard}`}>

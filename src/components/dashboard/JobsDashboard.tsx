@@ -57,7 +57,7 @@ export function JobsDashboard() {
   const canCreate=phase==='ready'&&!loading;
   function clearFilters(){setFilter('all');setQuery('');}
   return <div className="space-y-6">
-    <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+    <header className="br-motion-enter flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
       <div><p className="text-xs font-semibold uppercase tracking-widest text-primary">Freelancer workspace</p><h1 className="mt-2 font-display text-3xl text-primary-dark sm:text-5xl">Scope <em className="text-primary">readiness</em> at a glance.</h1><p className="mt-2 text-sm text-ink-muted">Diagnose project scope issues and track client responses.</p></div>
       <div className="flex flex-wrap gap-2"><AppButton variant="secondary" icon={RefreshCw} onClick={refresh} loading={loading} disabled={loading||retryIn>0}>{retryIn>0?`Refresh in ${retryIn}s`:'Refresh'}</AppButton><AppButton icon={Plus} onClick={()=>router.push('/jobs/new')}>Create new project</AppButton></div>
     </header>

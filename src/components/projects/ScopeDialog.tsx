@@ -106,7 +106,7 @@ export function ScopeDialog({ project, action, base, onClose }: { project: Proje
   const pick = <T extends string>(label: string, value: T, set: (v: T) => void, values: readonly T[], name: (v: T) => string = (v) => v) => <label className="mt-3 block text-sm capitalize text-ink">{label}<select value={value} onChange={(e) => set(e.target.value as T)} className={field}>{values.map((v) => <option key={v} value={v}>{name(v) || 'None'}</option>)}</select></label>;
   const heading = { review: 'Review requirement', propose: 'Propose requirement', resolve: 'Resolve decision', reopen: 'Reopen decision' }[action.type];
 
-  return <dialog ref={ref} onClose={onClose} aria-label={heading} className="m-auto max-h-[90vh] w-[min(94vw,40rem)] overflow-y-auto rounded-card bg-surface p-5 shadow-pop backdrop:bg-black/50">
+  return <dialog ref={ref} onClose={onClose} aria-label={heading} className="br-motion-dialog m-auto max-h-[90vh] w-[min(94vw,40rem)] overflow-y-auto rounded-card bg-surface p-5 shadow-pop backdrop:bg-black/50">
     <h2 className="font-display text-2xl text-primary-dark">{heading}</h2>
     {project.message && <p role="alert" className="mt-2 text-sm text-red-700">{project.message}</p>}
     {moved && <div role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">The project changed while this form was open (scope revision {opened} to {job.scopeRevision}). Check the values below against the latest project before saving.

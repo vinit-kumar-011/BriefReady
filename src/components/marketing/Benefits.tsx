@@ -35,7 +35,7 @@ export function Benefits() {
           {benefits.map(({ title, text, icon: Icon }) => (
             <li
               key={title}
-              className="rounded-[1.25rem] border border-white/80 bg-white/60 px-6 py-8 text-center shadow-[0_20px_50px_-28px_rgba(91,42,158,0.4)] backdrop-blur-xl"
+              className="br-motion-card rounded-[1.25rem] border border-white/80 bg-white/60 px-6 py-8 text-center shadow-[0_20px_50px_-28px_rgba(91,42,158,0.4)] backdrop-blur-xl"
             >
               <span className="mx-auto grid size-11 place-items-center rounded-full bg-violet-soft text-violet-brand">
                 <Icon className="size-5" aria-hidden="true" />
