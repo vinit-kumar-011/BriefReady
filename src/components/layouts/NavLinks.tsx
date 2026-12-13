@@ -1,31 +1,52 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/dashboard/cn';
 import { NAV_ITEMS } from './nav-items';
 
 export function NavLinks() {
   const pathname = usePathname();
+  const [hash, setHash] = useState('');
+
+  useEffect(() => {
+    const syncHash = () => setHash(window.location.hash);
+    syncHash();
+    window.addEventListener('hashchange', syncHash);
+    window.addEventListener('popstate', syncHash);
+    return () => {
+      window.removeEventListener('hashchange', syncHash);
+      window.removeEventListener('popstate', syncHash);
+    };
+  }, [pathname]);
+
   return (
-    <nav aria-label="Primary" className="flex flex-col gap-1">
+    <nav
+      aria-label="Primary"
+      className="-mx-4 flex min-w-0 items-center gap-1 overflow-x-auto overscroll-x-contain px-4 pb-0.5 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0"
+    >
       {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-        const active = pathname === href || pathname.startsWith(`${href}/`);
+        const [targetPath, targetHash = ''] = href.split('#');
+        const onProjectRoute = pathname.startsWith('/jobs/');
+        const active = onProjectRoute
+          ? targetHash === '#projects'
+          : pathname === targetPath && (targetHash ? hash === targetHash : !hash);
+
         return (
           <Link
             key={href}
             href={href}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'relative flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-              active ? 'bg-white/10 text-white' : 'text-white/70 hover:bg-white/5 hover:text-white',
+              'br-motion-nav inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+              active
+                ? 'bg-lavenderSoft text-primary-dark shadow-sm'
+                : 'text-ink-muted hover:bg-lavenderSoft/60 hover:text-ink',
             )}
           >
-            {active && (
-              <span aria-hidden className="absolute left-0 top-2 bottom-2 w-1 rounded-full bg-accent" />
-            )}
-            <Icon aria-hidden className="h-[18px] w-[18px]" />
-            {label}
+            <Icon aria-hidden className="size-4 shrink-0" />
+            <span>{label}</span>
           </Link>
         );
       })}

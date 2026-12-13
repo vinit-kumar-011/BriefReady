@@ -28,7 +28,7 @@ export function Features() {
 
           <a
             href="#about"
-            className="mt-8 inline-flex h-12 items-center gap-2 rounded-full border border-violet-deep px-7 text-sm font-medium text-violet-deep transition hover:bg-violet-deep hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-brand"
+            className="br-motion-button mt-8 inline-flex h-12 items-center gap-2 rounded-full border border-violet-deep px-7 text-sm font-medium text-violet-deep transition hover:bg-violet-deep hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-brand"
           >
             Explore Features
             <ArrowRight className="size-3.5" aria-hidden="true" />

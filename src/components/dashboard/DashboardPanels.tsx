@@ -8,7 +8,7 @@ import { VerdictBadge } from './VerdictBadge';
 
 type JobDetail = ResultFor<'getJob'>;
 export type DataPhase = 'loading' | 'unavailable' | 'ready';
-const card = 'rounded-card border border-line bg-surface p-5 shadow-card';
+const card = 'br-motion-enter rounded-card border border-line bg-surface p-5 shadow-card';
 function Blank({ children }: {children: React.ReactNode}) {
   return <div className="rounded-xl border border-dashed border-line bg-bg/60 px-4 py-6 text-center text-sm text-ink-muted">{children}</div>;
 }

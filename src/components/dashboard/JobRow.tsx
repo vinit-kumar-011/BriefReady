@@ -27,7 +27,7 @@ export function JobRow({ job }: { job: JobSummary }) {
       <Link
         href={`${jobHref(job.id)}?tab=${job.pendingResponse ? 'questions' : 'overview'}`}
         prefetch={false}
-        className="group flex items-center gap-4 rounded-card border border-line bg-surface p-4 shadow-card transition hover:border-accent hover:shadow-pop focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+        className="br-motion-card group flex items-center gap-4 rounded-card border border-line bg-surface p-4 shadow-card transition hover:border-accent hover:shadow-pop focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
       >
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-base font-semibold text-ink" title={job.title}>
