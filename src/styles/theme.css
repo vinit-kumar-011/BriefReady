@@ -28,9 +28,16 @@
   --br-gradient-soft: linear-gradient(135deg,#181222,#291c39);
   --br-gradient-sidebar: linear-gradient(180deg,#251a35,#130e1c);
 }
-.br-theme-sun { display: none; }
-:root[data-theme="dark"] .br-theme-sun { display: inline-block; }
-:root[data-theme="dark"] .br-theme-moon { display: none; }
+/* One animated icon is visible at a time: moon in light mode, sun in dark mode. */
+.br-theme-sun,
+.br-theme-moon {
+  position: absolute;
+  transition: opacity 220ms ease, transform 260ms cubic-bezier(.2,.75,.25,1);
+}
+.br-theme-sun { opacity: 0; transform: rotate(-55deg) scale(.72); }
+.br-theme-moon { opacity: 1; transform: rotate(0) scale(1); }
+:root[data-theme="dark"] .br-theme-sun { opacity: 1; transform: rotate(0) scale(1); }
+:root[data-theme="dark"] .br-theme-moon { opacity: 0; transform: rotate(55deg) scale(.72); }
 /* Marketing glass is a surface, not white text on a solid purple control. */
 :root[data-theme="dark"] .br-theme-decor { opacity: .18; }
 :root[data-theme="dark"] .br-marketing :is(.bg-white, .bg-white\/35, .bg-white\/45, .bg-white\/50, .bg-white\/60, .bg-white\/65, .bg-white\/70, .bg-white\/80, .bg-white\/90),
