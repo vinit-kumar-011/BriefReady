@@ -1,176 +1,150 @@
+"use client";
+
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
-  Activity,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-  Bell,
-  ChevronDown,
-  Folder,
-  Info,
-  LayoutDashboard,
-  Settings,
+  Activity, ArrowLeft, ArrowRight, CheckCircle2, FileText, FolderKanban,
+  LayoutDashboard, MessageSquare, ShieldAlert,
 } from "lucide-react";
 import { BrandMark } from "@/components/brand/BrandMark";
-import { AvatarPlaceholder } from "./AvatarPlaceholder";
 
-const navItems = [
-  { label: "Dashboard", icon: LayoutDashboard, active: true },
-  { label: "Projects", icon: Folder, active: false },
-  { label: "Analytics", icon: Activity, active: false },
-  { label: "Settings", icon: Settings, active: false },
-  { label: "Help", icon: Info, active: false },
-];
+const PROJECT = "Bloom Salon website";
+const SOURCE = "I need a website where customers can view our services and book appointments online. Customers should be able to choose their preferred stylist.";
+const panel = "min-w-0 rounded-xl border border-line bg-surface p-3";
+const label = "text-[10px] font-semibold uppercase tracking-wider text-ink-muted";
 
-const stats = [
-  { label: "Total Projects", value: "24", trend: "12%" },
-  { label: "Verified Briefs", value: "20", trend: "8%" },
-  { label: "Pending Clarifications", value: "4", trend: "2%" },
-];
+function Tag({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "warning" | "success" }) {
+  return <span className={`inline-flex max-w-full items-center rounded-full px-2 py-1 text-[10px] font-medium ${tone === "warning" ? "bg-verdict-warning/10 text-verdict-warning" : tone === "success" ? "bg-verdict-compiled/10 text-verdict-compiled" : "bg-lavenderSoft text-primary-dark"}`}>{children}</span>;
+}
+
+function SampleHeader({ tab }: { tab: string }) {
+  return <div className="mb-3">
+    <p className="text-[10px] text-ink-muted">Dashboard / Projects / {PROJECT}</p>
+    <div className="mt-2 flex flex-wrap items-center justify-between gap-1">
+      <p className="font-serif text-lg leading-tight text-primary-dark">{PROJECT}</p>
+      <Tag tone="warning">Scope under review</Tag>
+    </div>
+    <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 border-b border-line text-[10px]">
+      {["Overview", "Sources", "Compile", "Questions", "Brief"].map(t => <span key={t} className={`border-b-2 pb-2 ${t === tab ? "border-primary font-semibold text-primary-dark" : "border-transparent text-ink-muted"}`}>{t}</span>)}
+    </div>
+  </div>;
+}
+
+function DashboardView() {
+  const stats = [
+    { title: "Total projects", value: 3, Icon: FolderKanban, tone: "text-primary" },
+    { title: "Needs review", value: 1, Icon: ShieldAlert, tone: "text-verdict-failed" },
+    { title: "Client responses", value: 1, Icon: MessageSquare, tone: "text-primary" },
+    { title: "Compiled", value: 1, Icon: CheckCircle2, tone: "text-verdict-compiled" },
+  ];
+  return <div className="space-y-3">
+    <div><p className={label}>Freelancer workspace</p><p className="mt-1 font-serif text-xl leading-tight text-primary-dark sm:text-2xl">Scope <em className="text-primary">readiness</em> at a glance.</p></div>
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {stats.map(({title, value, Icon, tone}) => <div key={title} className={panel}><Icon aria-hidden="true" className={`size-4 ${tone}`}/><p className="mt-2 font-serif text-xl text-primary-dark">{value}</p><p className="mt-1 text-[10px] font-semibold leading-tight text-ink">{title}</p></div>)}
+    </div>
+    <div className={panel}>
+      <p className="font-serif text-sm text-primary-dark">Your projects</p>
+      {[[PROJECT, "Needs review", "warning"], ["Studio portfolio", "Compiled", "success"], ["Retail storefront", "Response received", "neutral"]].map(([name, status, tone]) => <div key={name} className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2"><span className="flex min-w-0 items-center gap-2 text-xs text-ink"><FileText className="size-3.5 shrink-0 text-primary" aria-hidden="true"/>{name}</span><Tag tone={tone as "warning" | "success" | "neutral"}>{status}</Tag></div>)}
+    </div>
+  </div>;
+}
+
+function SourcesView() {
+  return <div><SampleHeader tab="Sources"/><div className="grid gap-2 sm:grid-cols-[1fr_2fr]">
+    <div className={panel}><p className="font-serif text-sm text-primary-dark">Source library (1)</p><div className="mt-3 rounded-lg border border-primary/50 bg-lavenderSoft/40 p-2"><p className="text-xs font-semibold text-ink">Original Request</p><p className="mt-1 text-[10px] text-ink-muted">Speaker: client, reviewed</p></div></div>
+    <div className={panel}><p className="font-serif text-sm text-primary-dark">Original text</p><p className="mt-3 rounded-lg bg-bg p-3 text-xs leading-relaxed text-ink">{SOURCE}</p><p className="mt-3 flex items-center gap-1.5 text-[10px] font-medium text-primary"><CheckCircle2 aria-hidden="true" className="size-3.5"/> Source preserved for analysis</p></div>
+  </div></div>;
+}
+
+function CompilerView() {
+  return <div><SampleHeader tab="Compile"/><div className={`${panel} mb-2 bg-gradient-soft`}><div className="flex flex-wrap items-center justify-between gap-2"><p className="font-serif text-sm text-primary-dark">Scope readiness gate</p><Tag tone="warning">Failed · unresolved scope</Tag></div><p className="mt-1 text-[10px] text-ink-muted">Blocking decisions still need confirmation.</p></div>
+    <div className="grid gap-2 sm:grid-cols-[2fr_3fr]"><div className={panel}><p className="font-serif text-sm text-primary-dark">Source evidence</p><p className="mt-2 rounded-lg bg-bg p-2 text-xs leading-relaxed text-ink">I need a website where customers can view our services and <mark className="rounded bg-lavenderSoft px-0.5 text-primary-dark">book appointments online</mark>.</p></div>
+    <div className={panel}><p className="font-serif text-sm text-primary-dark">Requirement ledger</p><div className="mt-2 rounded-lg border border-line p-2"><p className="text-xs font-semibold text-ink">Appointment booking</p><p className="mt-1 text-[10px] text-ink-muted">Evidence matched · human review required</p></div><p className="mt-3 text-[10px] font-semibold text-verdict-warning">Unresolved requirement test</p><p className="mt-1 text-xs text-ink">How should appointments be confirmed?</p></div></div>
+  </div>;
+}
+
+function QuestionsView() {
+  return <div><SampleHeader tab="Questions"/><p className="font-serif text-xl text-primary-dark">Ask what matters.</p><p className="mb-3 mt-1 text-[10px] text-ink-muted">Clarify business decisions before committing to a scope.</p>
+    <div className="grid gap-2 sm:grid-cols-2"><div className={panel}><p className="font-serif text-sm text-primary-dark">Clarification questions</p>{["How should appointments be confirmed?", "When should customers pay?"].map(q => <div key={q} className="mt-2 rounded-lg border border-line p-2"><p className="text-xs text-ink">{q}</p><p className="mt-1 text-[10px] text-verdict-warning">Client decision · blocking</p></div>)}</div>
+    <div className={panel}><p className="font-serif text-sm text-primary-dark">Questionnaire preparation</p><Tag>2 selected questions</Tag><p className="mt-3 text-xs leading-relaxed text-ink-muted">A unique link lets the client answer without an account. Responses return to the project for review.</p><p className="mt-3 text-[10px] font-semibold text-primary">No login required for clients</p></div></div>
+  </div>;
+}
+
+function QuestionnaireView() {
+  return <div className="mx-auto max-w-sm"><p className={label}>Client clarification</p><p className="mt-1 font-serif text-xl text-primary-dark">A little clarity goes a long way.</p><p className="mb-3 mt-1 text-xs text-ink-muted">{PROJECT}</p>
+    <div className={panel}><p className="text-xs font-semibold text-ink">1. How should appointments be confirmed?</p>
+      {["Automatically", "Staff approval", "Not sure"].map((option, i) => <div key={option} className={`mt-2 flex items-center gap-2 rounded-lg border p-2 text-xs text-ink ${i === 0 ? "border-primary bg-lavenderSoft/60" : "border-line"}`}><span aria-hidden="true" className={`grid size-3.5 shrink-0 place-items-center rounded-full border ${i === 0 ? "border-primary" : "border-line"}`}>{i === 0 && <span className="size-2 rounded-full bg-primary"/>}</span>{option}</div>)}
+      <p className="mt-3 text-[10px] text-ink-muted">Illustrative answer selection. No submission is made from this preview.</p>
+    </div></div>;
+}
+
+function BriefView() {
+  return <div><SampleHeader tab="Brief"/><div className={`${panel} mx-auto max-w-lg`}>
+    <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-serif text-lg text-primary-dark">Structured project brief</p><Tag tone="warning">Working draft</Tag></div>
+    <p className="mt-2 text-[10px] text-ink-muted">{PROJECT} · Reviewed scope</p>
+    <div className="mt-3 border-t border-line pt-3"><p className="font-serif text-sm text-primary-dark">Confirmed scope</p><p className="mt-1 flex items-start gap-1.5 text-xs text-ink"><CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-verdict-compiled" aria-hidden="true"/> Display salon services and allow online appointment requests.</p></div>
+    <div className="mt-3 border-t border-line pt-3"><p className="font-serif text-sm text-primary-dark">To be confirmed</p><p className="mt-1 text-xs text-ink">Payment timing and cancellation rules.</p></div>
+    <p className="mt-3 text-[10px] text-ink-muted">Copy · Markdown · Text · Print / Save as PDF</p>
+  </div></div>;
+}
+
+const views = [
+  { name: "Dashboard", description: "Track projects, review priorities and incoming client responses.", View: DashboardView },
+  { name: "Source library", description: "Keep the original client request and trace requirements to its evidence.", View: SourcesView },
+  { name: "Scope Compiler", description: "Inspect evidence, unresolved decisions and deterministic scope checks.", View: CompilerView },
+  { name: "Clarification", description: "Prepare focused questions based on unresolved business decisions.", View: QuestionsView },
+  { name: "Client questionnaire", description: "Share a mobile-friendly form that does not require client registration.", View: QuestionnaireView },
+  { name: "Project brief", description: "Review confirmed scope and outstanding decisions in a structured brief.", View: BriefView },
+] as const;
 
 export function DashboardPreview() {
+  const [index, setIndex] = useState(0);
+  const touch = useRef<{x: number; y: number} | null>(null);
+  const go = (step: number) => setIndex(i => (i + step + views.length) % views.length);
+  function onKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === "ArrowLeft") { event.preventDefault(); go(-1); }
+    if (event.key === "ArrowRight") { event.preventDefault(); go(1); }
+    if (event.key === "Home") { event.preventDefault(); setIndex(0); }
+    if (event.key === "End") { event.preventDefault(); setIndex(views.length - 1); }
+  }
   return (
-    <div className="relative mx-auto w-full max-w-[660px] pb-20 pt-4 lg:mx-0 lg:max-w-none">
-      {/* Platform rings */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-x-[4%] bottom-2 h-28 rounded-[50%] border border-violet-brand/25 bg-gradient-to-b from-white/40 to-violet-soft/50"
-      />
-      <div
-        aria-hidden="true"
-        className="absolute inset-x-0 -bottom-2 h-32 rounded-[50%] border border-violet-brand/10"
-      />
-
-      {/* Stacked cards behind */}
-      <div
-        aria-hidden="true"
-        className="absolute left-0 top-10 hidden h-[78%] w-[86%] rounded-3xl border border-white/70 bg-white/35 shadow-[0_20px_50px_-24px_rgba(91,42,158,0.35)] lg:block"
-      />
-      <div
-        aria-hidden="true"
-        className="absolute left-4 top-6 hidden h-[84%] w-[88%] rounded-3xl border border-white/70 bg-white/45 shadow-[0_20px_50px_-24px_rgba(91,42,158,0.35)] lg:block"
-      />
-
-      {/* Decorative carousel arrows */}
-      <span
-        aria-hidden="true"
-        className="absolute -left-3 top-[44%] z-20 hidden size-10 place-items-center rounded-full border border-white bg-white/90 text-violet-deep shadow-[0_10px_24px_-10px_rgba(91,42,158,0.5)] lg:grid"
-      >
-        <ArrowLeft className="size-4" />
-      </span>
-      <span
-        aria-hidden="true"
-        className="absolute -right-3 top-[44%] z-20 hidden size-10 place-items-center rounded-full border border-white bg-white/90 text-violet-deep shadow-[0_10px_24px_-10px_rgba(91,42,158,0.5)] lg:grid"
-      >
-        <ArrowRight className="size-4" />
-      </span>
-
-      {/* Main window */}
-      <div className="relative z-10 lg:ml-10 lg:[transform:perspective(1600px)_rotateY(-9deg)_rotateX(3deg)]">
-        <span className="absolute -top-3 left-5 z-20 rounded-full bg-violet-deep px-3 py-1 text-[11px] font-medium text-white shadow-[0_8px_20px_-8px_rgba(63,26,120,0.8)]">
-          Sample Preview
-        </span>
-
-        <div className="flex gap-3 rounded-[1.5rem] border border-white/80 bg-white/70 p-3 shadow-[0_30px_70px_-28px_rgba(91,42,158,0.5)] backdrop-blur-xl">
-          <aside className="hidden w-36 shrink-0 flex-col rounded-2xl bg-gradient-to-b from-[#4a2386] to-[#33145f] p-3 text-white sm:flex">
-            <ul className="mt-2 space-y-1">
-              {navItems.map(({ label, icon: Icon, active }) => (
-                <li
-                  key={label}
-                  className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-[11px] ${
-                    active ? "bg-white/15 font-medium" : "text-white/75"
-                  }`}
-                >
-                  <Icon className="size-3.5" aria-hidden="true" />
-                  {label}
-                </li>
-              ))}
-            </ul>
-            <div className="mt-auto pt-24">
-              <AvatarPlaceholder className="size-7 rounded-full" />
+    <section aria-label="BriefReady product views" aria-roledescription="carousel" onKeyDown={onKeyDown} className="relative mx-auto w-full min-w-0 max-w-[660px] pb-16 pt-5 lg:mx-0 lg:max-w-none">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-[4%] bottom-2 h-24 rounded-[50%] border border-violet-brand/25 bg-gradient-to-b from-white/40 to-violet-soft/50"/>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -bottom-2 h-28 rounded-[50%] border border-violet-brand/10"/>
+      <div aria-hidden="true" className="pointer-events-none absolute left-0 top-10 hidden h-[74%] w-[88%] rounded-3xl border border-line bg-surface/50 shadow-card lg:block"/>
+      <div aria-hidden="true" className="pointer-events-none absolute left-3 top-7 hidden h-[78%] w-[91%] rounded-3xl border border-line bg-surface/70 shadow-card lg:block"/>
+      <div className="relative z-10 lg:ml-6">
+        <span className="absolute -top-3 left-5 z-20 rounded-full bg-gradient-primary px-3 py-1 text-[11px] font-medium text-white shadow-pop">Sample product views</span>
+        <div className="relative rounded-[1.5rem] border border-line bg-surface p-2 shadow-pop sm:p-3">
+          <div className="overflow-hidden rounded-2xl border border-line bg-bg">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-surface px-3 py-3">
+              <span className="inline-flex items-center gap-1.5 font-serif text-sm text-primary-dark"><BrandMark className="size-4" /> BriefReady</span>
+              <div className="hidden items-center gap-2 text-[9px] text-ink-muted sm:flex" aria-hidden="true"><LayoutDashboard className="size-3"/> Dashboard <FolderKanban className="size-3"/> Projects <MessageSquare className="size-3"/> Responses <Activity className="size-3"/> Activity</div>
+              <span className="ml-auto text-[10px] text-ink-muted">{index + 1} / {views.length}</span>
             </div>
-          </aside>
-
-          <div className="min-w-0 flex-1 rounded-2xl bg-white/60 p-4">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 font-serif text-sm text-violet-deep">
-                <BrandMark className="size-4" />
-                BriefReady
-              </span>
-              <span className="flex items-center gap-2 text-violet-deep" aria-hidden="true">
-                <Bell className="size-3.5" />
-                <AvatarPlaceholder className="size-5 rounded-full" />
-              </span>
-            </div>
-
-            <div className="mt-4 flex items-center justify-between">
-              <p className="text-[13px] font-semibold text-ink">Project Overview</p>
-              <span className="inline-flex items-center gap-1 rounded-full border border-violet-brand/15 bg-white/80 px-2.5 py-1 text-[10px] text-muted-ink">
-                Last 30 days
-                <ChevronDown className="size-3" aria-hidden="true" />
-              </span>
-            </div>
-
-            <ul className="mt-3 grid grid-cols-3 gap-2">
-              {stats.map(({ label, value, trend }) => (
-                <li
-                  key={label}
-                  className="rounded-xl border border-white/80 bg-white/80 p-2.5 shadow-[0_8px_20px_-14px_rgba(91,42,158,0.4)]"
-                >
-                  <p className="text-[9px] leading-tight text-muted-ink">{label}</p>
-                  <p className="mt-1 flex items-baseline gap-1.5 text-lg font-semibold text-ink">
-                    {value}
-                    <span className="inline-flex items-center text-[9px] font-medium text-emerald-600">
-                      <ArrowUp className="size-2.5" aria-hidden="true" />
-                      {trend}
-                    </span>
-                  </p>
-                </li>
-              ))}
-            </ul>
-
-            <svg
-              viewBox="0 0 400 140"
-              role="img"
-              aria-label="Sample chart showing steady growth"
-              className="mt-3 h-auto w-full"
+            <div
+              className="overflow-hidden touch-pan-y"
+              onTouchStart={e => { const p = e.touches[0]; touch.current = e.touches.length === 1 && p ? {x: p.clientX, y: p.clientY} : null; }}
+              onTouchCancel={() => { touch.current = null; }}
+              onTouchEnd={e => { const start = touch.current; touch.current = null; const p = e.changedTouches[0]; if (!start || !p) return; const dx = p.clientX - start.x; const dy = p.clientY - start.y; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1); }}
             >
-              <defs>
-                <linearGradient id="dash-fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#8f5de0" stopOpacity="0.35" />
-                  <stop offset="100%" stopColor="#8f5de0" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              {[30, 60, 90, 120].map((y) => (
-                <line key={y} x1="0" x2="400" y1={y} y2={y} stroke="#6a2fc2" strokeOpacity="0.08" />
-              ))}
-              <path
-                d="M0 105 C30 100 50 110 80 95 S130 75 160 90 S210 100 240 75 S300 60 330 62 S380 38 400 42 L400 140 L0 140 Z"
-                fill="url(#dash-fill)"
-              />
-              <path
-                d="M0 105 C30 100 50 110 80 95 S130 75 160 90 S210 100 240 75 S300 60 330 62 S380 38 400 42"
-                fill="none"
-                stroke="#6a2fc2"
-                strokeWidth="2"
-              />
-              <line
-                x1="300"
-                x2="300"
-                y1="66"
-                y2="140"
-                stroke="#6a2fc2"
-                strokeOpacity="0.4"
-                strokeDasharray="3 3"
-              />
-              <circle cx="300" cy="66" r="4.5" fill="#3f1a78" stroke="#fff" strokeWidth="2" />
-              <rect x="276" y="34" width="48" height="22" rx="11" fill="#3f1a78" />
-              <text x="300" y="49" textAnchor="middle" fontSize="11" fontWeight="600" fill="#fff">
-                +12%
-              </text>
-            </svg>
+              <div className="flex items-stretch motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out" style={{transform: `translateX(-${index * 100}%)`}}>
+                {views.map(({name, View}, i) => <div key={name} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${views.length}: ${name}`} aria-hidden={i !== index} className="w-full min-w-0 shrink-0 p-3 sm:p-4"><View/></div>)}
+              </div>
+            </div>
           </div>
+          <button type="button" aria-label="Previous product view" onClick={() => go(-1)} className="br-motion-button absolute -left-3 top-1/2 z-20 grid size-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-primary-dark shadow-card hover:bg-lavenderSoft focus-visible:ring-2 focus-visible:ring-primary sm:-left-5 sm:size-11"><ArrowLeft className="size-4" aria-hidden="true"/></button>
+          <button type="button" aria-label="Next product view" onClick={() => go(1)} className="br-motion-button absolute -right-3 top-1/2 z-20 grid size-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-primary-dark shadow-card hover:bg-lavenderSoft focus-visible:ring-2 focus-visible:ring-primary sm:-right-5 sm:size-11"><ArrowRight className="size-4" aria-hidden="true"/></button>
         </div>
+        <div className="relative mt-4 text-center" aria-live="polite" aria-atomic="true">
+          <p className="text-sm font-semibold text-primary-dark">{views[index].name}</p>
+          <p className="mt-1 min-h-[2.5em] text-xs leading-relaxed text-ink-muted">{views[index].description}</p>
+        </div>
+        <div role="group" aria-label="Choose product view" className="relative mt-1 flex flex-wrap justify-center gap-1">
+          {views.map(({name}, i) => <button key={name} type="button" aria-label={`Show ${name}`} aria-current={index === i ? "true" : undefined} title={name} onClick={() => setIndex(i)} className="grid size-9 place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-primary"><span aria-hidden="true" className={`h-2 rounded-full motion-safe:transition-all motion-safe:duration-300 ${index === i ? "w-6 bg-primary" : "w-2 bg-accent"}`}/></button>)}
+        </div>
+        <p className="relative text-center text-[10px] text-ink-muted">Illustrative views with sample data · no live customer records</p>
       </div>
-    </div>
+    </section>
   );
 }
