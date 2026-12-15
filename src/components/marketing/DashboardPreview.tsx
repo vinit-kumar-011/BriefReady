@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import {
   Activity, ArrowLeft, ArrowRight, CheckCircle2, FileText, FolderKanban,
   LayoutDashboard, MessageSquare, ShieldAlert,
@@ -104,16 +104,31 @@ export function DashboardPreview() {
   const index = deck.index;
   const touch = useRef<{x: number; y: number} | null>(null);
 
+  // One shuffle at a time: the entire card must finish its visible journey.
+  // Animation end normally unlocks navigation; this is a fallback if it is cancelled.
+  useEffect(() => {
+    const motion = deck.motion;
+    if (!motion) return;
+    const timer = window.setTimeout(() => {
+      setDeck(current => current.motion === motion ? {...current, motion: null} : current);
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [deck.motion]);
+
   function go(step: number) {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setDeck(current => {
+      if (current.motion && !reduced) return current;
       const next = (current.index + step + views.length) % views.length;
-      return { index: next, motion: { card: step > 0 ? current.index : next, direction: step > 0 ? "next" : "previous" } };
+      return { index: next, motion: reduced ? null : { card: step > 0 ? current.index : next, direction: step > 0 ? "next" : "previous" } };
     });
   }
 
   function select(next: number) {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setDeck(current => {
-      if (next === current.index) return current;
+      if ((current.motion && !reduced) || next === current.index) return current;
+      if (reduced) return {index: next, motion: null};
       if (next === (current.index + 1) % views.length) return {index: next, motion: {card: current.index, direction: "next"}};
       if (next === (current.index + views.length - 1) % views.length) return {index: next, motion: {card: next, direction: "previous"}};
       return { index: next, motion: null };
@@ -135,7 +150,7 @@ export function DashboardPreview() {
       <div className="relative z-10 px-3 sm:px-5">
         <div className="relative">
           <div
-            className="br-product-deck touch-pan-y"
+            className="br-product-deck touch-pan-y" data-shuffling={deck.motion ? "true" : "false"}
             onTouchStart={e => { const p = e.touches[0]; touch.current = e.touches.length === 1 && p ? {x: p.clientX, y: p.clientY} : null; }}
             onTouchCancel={() => { touch.current = null; }}
             onTouchEnd={e => { const start = touch.current; touch.current = null; const p = e.changedTouches[0]; if (!start || !p) return; const dx = p.clientX - start.x; const dy = p.clientY - start.y; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1); }}
@@ -148,8 +163,8 @@ export function DashboardPreview() {
                 <article key={name} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${views.length}: ${name}`} aria-hidden={depth !== 0}
                   data-depth={depth} data-motion={motion} style={style}
                   onAnimationEnd={event => {
-                    if (event.target !== event.currentTarget) return;
-                    setDeck(current => current.motion?.card === i && current.motion.direction === motion ? {...current, motion: null} : current);
+                    if (event.target !== event.currentTarget || !event.animationName.startsWith("br-deck-to-")) return;
+                    setDeck(current => current.motion === deck.motion ? {...current, motion: null} : current);
                   }}
                   className="br-product-deck-card min-w-0 rounded-[1.5rem] border border-line bg-surface p-2 shadow-pop sm:p-3">
                   <div className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-bg">
@@ -165,15 +180,15 @@ export function DashboardPreview() {
             })}
           </div>
           <span className="pointer-events-none absolute left-[18%] top-1 z-30 rounded-full bg-gradient-primary px-3 py-1 text-[11px] font-medium text-white shadow-pop">Sample product views</span>
-          <button type="button" aria-label="Previous product view" onClick={() => go(-1)} className="br-motion-button absolute -left-3 top-1/2 z-30 grid size-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-primary-dark shadow-card hover:bg-lavenderSoft focus-visible:ring-2 focus-visible:ring-primary sm:-left-5 sm:size-11"><ArrowLeft className="size-4" aria-hidden="true"/></button>
-          <button type="button" aria-label="Next product view" onClick={() => go(1)} className="br-motion-button absolute -right-3 top-1/2 z-30 grid size-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-primary-dark shadow-card hover:bg-lavenderSoft focus-visible:ring-2 focus-visible:ring-primary sm:-right-5 sm:size-11"><ArrowRight className="size-4" aria-hidden="true"/></button>
+          <button type="button" aria-label="Previous product view" aria-disabled={!!deck.motion} onClick={() => go(-1)} className="br-motion-button absolute -left-3 top-1/2 z-30 grid size-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-primary-dark shadow-card hover:bg-lavenderSoft focus-visible:ring-2 focus-visible:ring-primary sm:-left-5 sm:size-11"><ArrowLeft className="size-4" aria-hidden="true"/></button>
+          <button type="button" aria-label="Next product view" aria-disabled={!!deck.motion} onClick={() => go(1)} className="br-motion-button absolute -right-3 top-1/2 z-30 grid size-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-primary-dark shadow-card hover:bg-lavenderSoft focus-visible:ring-2 focus-visible:ring-primary sm:-right-5 sm:size-11"><ArrowRight className="size-4" aria-hidden="true"/></button>
         </div>
         <div className="relative mt-4 text-center" aria-live="polite" aria-atomic="true">
           <p className="text-sm font-semibold text-primary-dark">{views[index].name} <span className="ml-1 text-[10px] font-normal text-ink-muted">· {index + 1} / {views.length}</span></p>
           <p className="mt-1 min-h-[2.5em] text-xs leading-relaxed text-ink-muted">{views[index].description}</p>
         </div>
         <div role="group" aria-label="Choose product view" className="relative mt-1 flex flex-wrap justify-center gap-1">
-          {views.map(({name}, i) => <button key={name} type="button" aria-label={`Show ${name}`} aria-current={index === i ? "true" : undefined} title={name} onClick={() => select(i)} className="grid size-9 place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-primary"><span aria-hidden="true" className={`h-2 rounded-full motion-safe:transition-all motion-safe:duration-300 ${index === i ? "w-6 bg-primary" : "w-2 bg-accent"}`}/></button>)}
+          {views.map(({name}, i) => <button key={name} type="button" aria-label={`Show ${name}`} aria-current={index === i ? "true" : undefined} aria-disabled={!!deck.motion} title={name} onClick={() => select(i)} className="grid size-9 place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-primary"><span aria-hidden="true" className={`h-2 rounded-full motion-safe:transition-all motion-safe:duration-300 ${index === i ? "w-6 bg-primary" : "w-2 bg-accent"}`}/></button>)}
         </div>
         <p className="relative text-center text-[10px] text-ink-muted">Illustrative views with sample data · no live customer records</p>
       </div>

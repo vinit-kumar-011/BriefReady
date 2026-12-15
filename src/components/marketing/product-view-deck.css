@@ -1,7 +1,11 @@
-/* Six real preview cards share a grid cell; no translated strip or dummy layers. */
+/* Each website view is a full independent card in one grid cell.
+   A shuffle first pulls a card clear of the deck, changes its layer at
+   the apex, then returns it to its new position. */
 .br-product-deck {
-  --deck-x: clamp(5px, .8vw, 11px);
-  --deck-y: clamp(5px, .65vw, 9px);
+  --deck-x: clamp(6px, .9vw, 12px);
+  --deck-y: clamp(6px, .7vw, 10px);
+  --deck-travel: -34%;
+  --deck-lift: -10%;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   isolation: isolate;
@@ -10,6 +14,7 @@
 .br-product-deck-card {
   --deck-position: translate(calc(-1 * var(--deck-x) * var(--deck-depth)), calc(-1 * var(--deck-y) * var(--deck-depth))) scale(var(--deck-scale));
   --deck-rear: translate(calc(-5 * var(--deck-x)), calc(-5 * var(--deck-y))) scale(.96);
+  --deck-apex: translate(var(--deck-travel), var(--deck-lift)) rotate(-6deg) scale(1.015);
   grid-area: 1 / 1;
   transform-origin: right bottom;
   transform: var(--deck-position);
@@ -17,26 +22,38 @@
 .br-product-deck-card[data-depth]:not([data-depth="0"]) {
   pointer-events: none;
 }
+@media (max-width: 639px) {
+  .br-product-deck { --deck-travel: -24%; --deck-lift: -7%; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .br-product-deck-card {
-    transition: transform 520ms cubic-bezier(.22,.8,.2,1);
+    transition: transform 680ms cubic-bezier(.22,.8,.2,1);
+  }
+  .br-product-deck[data-shuffling="true"] .br-product-deck-card:not([data-motion]) {
+    transition-delay: 120ms;
   }
   .br-product-deck-card[data-motion="next"] {
-    animation: br-deck-to-back 520ms cubic-bezier(.22,.8,.2,1) both;
+    animation: br-deck-to-back 840ms ease-in-out both;
   }
   .br-product-deck-card[data-motion="previous"] {
-    animation: br-deck-to-front 520ms cubic-bezier(.22,.8,.2,1) both;
+    animation: br-deck-to-front 840ms ease-in-out both;
   }
 }
+/* Keep the outgoing face visible until the card is at maximum separation. */
 @keyframes br-deck-to-back {
-  0% { transform: translate(0,0) scale(1); z-index: 12; }
-  40% { transform: translate(-8%, 3%) rotate(-2deg) scale(.98); z-index: 12; }
-  41% { z-index: 1; }
+  0%   { transform: translate(0,0) scale(1); z-index: 12; }
+  22%  { transform: translate(-12%, -5%) rotate(-3deg) scale(1.02); z-index: 12; }
+  48%  { transform: var(--deck-apex); z-index: 12; }
+  49%  { transform: var(--deck-apex); z-index: 1; }
+  62%  { transform: var(--deck-apex); z-index: 1; }
   100% { transform: var(--deck-position); z-index: 1; }
 }
+/* Reverse the shuffle: pull the last card out from behind, then raise it. */
 @keyframes br-deck-to-front {
-  0% { transform: var(--deck-rear); z-index: 1; }
-  35% { transform: translate(5%, -3%) rotate(2deg) scale(.98); z-index: 1; }
-  36% { z-index: 12; }
+  0%   { transform: var(--deck-rear); z-index: 1; }
+  38%  { transform: var(--deck-apex); z-index: 1; }
+  48%  { transform: var(--deck-apex); z-index: 1; }
+  49%  { transform: var(--deck-apex); z-index: 12; }
+  78%  { transform: translate(-12%, -5%) rotate(-3deg) scale(1.02); z-index: 12; }
   100% { transform: var(--deck-position); z-index: 12; }
 }
