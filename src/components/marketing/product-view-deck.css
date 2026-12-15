@@ -1,0 +1,42 @@
+/* Six real preview cards share a grid cell; no translated strip or dummy layers. */
+.br-product-deck {
+  --deck-x: clamp(5px, .8vw, 11px);
+  --deck-y: clamp(5px, .65vw, 9px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  isolation: isolate;
+  padding: calc(var(--deck-y) * 5 + 8px) 0 0 calc(var(--deck-x) * 5 + 6px);
+}
+.br-product-deck-card {
+  --deck-position: translate(calc(-1 * var(--deck-x) * var(--deck-depth)), calc(-1 * var(--deck-y) * var(--deck-depth))) scale(var(--deck-scale));
+  --deck-rear: translate(calc(-5 * var(--deck-x)), calc(-5 * var(--deck-y))) scale(.96);
+  grid-area: 1 / 1;
+  transform-origin: right bottom;
+  transform: var(--deck-position);
+}
+.br-product-deck-card[data-depth]:not([data-depth="0"]) {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .br-product-deck-card {
+    transition: transform 520ms cubic-bezier(.22,.8,.2,1);
+  }
+  .br-product-deck-card[data-motion="next"] {
+    animation: br-deck-to-back 520ms cubic-bezier(.22,.8,.2,1) both;
+  }
+  .br-product-deck-card[data-motion="previous"] {
+    animation: br-deck-to-front 520ms cubic-bezier(.22,.8,.2,1) both;
+  }
+}
+@keyframes br-deck-to-back {
+  0% { transform: translate(0,0) scale(1); z-index: 12; }
+  40% { transform: translate(-8%, 3%) rotate(-2deg) scale(.98); z-index: 12; }
+  41% { z-index: 1; }
+  100% { transform: var(--deck-position); z-index: 1; }
+}
+@keyframes br-deck-to-front {
+  0% { transform: var(--deck-rear); z-index: 1; }
+  35% { transform: translate(5%, -3%) rotate(2deg) scale(.98); z-index: 1; }
+  36% { z-index: 12; }
+  100% { transform: var(--deck-position); z-index: 12; }
+}

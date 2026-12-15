@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import {
   Activity, ArrowLeft, ArrowRight, CheckCircle2, FileText, FolderKanban,
   LayoutDashboard, MessageSquare, ShieldAlert,
 } from "lucide-react";
 import { BrandMark } from "@/components/brand/BrandMark";
+import "./product-view-deck.css";
 
 const PROJECT = "Bloom Salon website";
 const SOURCE = "I need a website where customers can view our services and book appointments online. Customers should be able to choose their preferred stylist.";
@@ -96,52 +97,83 @@ const views = [
   { name: "Project brief", description: "Review confirmed scope and outstanding decisions in a structured brief.", View: BriefView },
 ] as const;
 
+type DeckState = { index: number; motion: { card: number; direction: "next" | "previous" } | null };
+
 export function DashboardPreview() {
-  const [index, setIndex] = useState(0);
+  const [deck, setDeck] = useState<DeckState>({ index: 0, motion: null });
+  const index = deck.index;
   const touch = useRef<{x: number; y: number} | null>(null);
-  const go = (step: number) => setIndex(i => (i + step + views.length) % views.length);
+
+  function go(step: number) {
+    setDeck(current => {
+      const next = (current.index + step + views.length) % views.length;
+      return { index: next, motion: { card: step > 0 ? current.index : next, direction: step > 0 ? "next" : "previous" } };
+    });
+  }
+
+  function select(next: number) {
+    setDeck(current => {
+      if (next === current.index) return current;
+      if (next === (current.index + 1) % views.length) return {index: next, motion: {card: current.index, direction: "next"}};
+      if (next === (current.index + views.length - 1) % views.length) return {index: next, motion: {card: next, direction: "previous"}};
+      return { index: next, motion: null };
+    });
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === "ArrowLeft") { event.preventDefault(); go(-1); }
     if (event.key === "ArrowRight") { event.preventDefault(); go(1); }
-    if (event.key === "Home") { event.preventDefault(); setIndex(0); }
-    if (event.key === "End") { event.preventDefault(); setIndex(views.length - 1); }
+    if (event.key === "Home") { event.preventDefault(); select(0); }
+    if (event.key === "End") { event.preventDefault(); select(views.length - 1); }
   }
+
   return (
-    <section aria-label="BriefReady product views" aria-roledescription="carousel" onKeyDown={onKeyDown} className="relative mx-auto w-full min-w-0 max-w-[660px] pb-16 pt-5 lg:mx-0 lg:max-w-none">
+    <section aria-label="BriefReady product views" aria-roledescription="carousel" onKeyDown={onKeyDown} className="relative mx-auto w-full min-w-0 max-w-[660px] pb-12 pt-5 lg:mx-0 lg:max-w-none">
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-[4%] bottom-2 h-24 rounded-[50%] border border-violet-brand/25 bg-gradient-to-b from-white/40 to-violet-soft/50"/>
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -bottom-2 h-28 rounded-[50%] border border-violet-brand/10"/>
-      <div aria-hidden="true" className="pointer-events-none absolute left-0 top-10 hidden h-[74%] w-[88%] rounded-3xl border border-line bg-surface/50 shadow-card lg:block"/>
-      <div aria-hidden="true" className="pointer-events-none absolute left-3 top-7 hidden h-[78%] w-[91%] rounded-3xl border border-line bg-surface/70 shadow-card lg:block"/>
-      <div className="relative z-10 lg:ml-6">
-        <span className="absolute -top-3 left-5 z-20 rounded-full bg-gradient-primary px-3 py-1 text-[11px] font-medium text-white shadow-pop">Sample product views</span>
-        <div className="relative rounded-[1.5rem] border border-line bg-surface p-2 shadow-pop sm:p-3">
-          <div className="overflow-hidden rounded-2xl border border-line bg-bg">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-surface px-3 py-3">
-              <span className="inline-flex items-center gap-1.5 font-serif text-sm text-primary-dark"><BrandMark className="size-4" /> BriefReady</span>
-              <div className="hidden items-center gap-2 text-[9px] text-ink-muted sm:flex" aria-hidden="true"><LayoutDashboard className="size-3"/> Dashboard <FolderKanban className="size-3"/> Projects <MessageSquare className="size-3"/> Responses <Activity className="size-3"/> Activity</div>
-              <span className="ml-auto text-[10px] text-ink-muted">{index + 1} / {views.length}</span>
-            </div>
-            <div
-              className="overflow-hidden touch-pan-y"
-              onTouchStart={e => { const p = e.touches[0]; touch.current = e.touches.length === 1 && p ? {x: p.clientX, y: p.clientY} : null; }}
-              onTouchCancel={() => { touch.current = null; }}
-              onTouchEnd={e => { const start = touch.current; touch.current = null; const p = e.changedTouches[0]; if (!start || !p) return; const dx = p.clientX - start.x; const dy = p.clientY - start.y; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1); }}
-            >
-              <div className="flex items-stretch motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out" style={{transform: `translateX(-${index * 100}%)`}}>
-                {views.map(({name, View}, i) => <div key={name} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${views.length}: ${name}`} aria-hidden={i !== index} className="w-full min-w-0 shrink-0 p-3 sm:p-4"><View/></div>)}
-              </div>
-            </div>
+      <div className="relative z-10 px-3 sm:px-5">
+        <div className="relative">
+          <div
+            className="br-product-deck touch-pan-y"
+            onTouchStart={e => { const p = e.touches[0]; touch.current = e.touches.length === 1 && p ? {x: p.clientX, y: p.clientY} : null; }}
+            onTouchCancel={() => { touch.current = null; }}
+            onTouchEnd={e => { const start = touch.current; touch.current = null; const p = e.changedTouches[0]; if (!start || !p) return; const dx = p.clientX - start.x; const dy = p.clientY - start.y; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1); }}
+          >
+            {views.map(({name, View}, i) => {
+              const depth = (i - index + views.length) % views.length;
+              const motion = deck.motion?.card === i ? deck.motion.direction : undefined;
+              const style = {"--deck-depth": depth, "--deck-scale": 1 - depth * .008, zIndex: views.length - depth} as CSSProperties;
+              return (
+                <article key={name} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${views.length}: ${name}`} aria-hidden={depth !== 0}
+                  data-depth={depth} data-motion={motion} style={style}
+                  onAnimationEnd={event => {
+                    if (event.target !== event.currentTarget) return;
+                    setDeck(current => current.motion?.card === i && current.motion.direction === motion ? {...current, motion: null} : current);
+                  }}
+                  className="br-product-deck-card min-w-0 rounded-[1.5rem] border border-line bg-surface p-2 shadow-pop sm:p-3">
+                  <div className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-bg">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-surface px-3 py-3">
+                      <span className="inline-flex items-center gap-1.5 font-serif text-sm text-primary-dark"><BrandMark className="size-4" /> BriefReady</span>
+                      {i !== 4 && <div className="hidden items-center gap-2 text-[9px] text-ink-muted sm:flex" aria-hidden="true"><LayoutDashboard className="size-3"/> Dashboard <FolderKanban className="size-3"/> Projects <MessageSquare className="size-3"/> Responses <Activity className="size-3"/> Activity</div>}
+                      <span className="ml-auto text-[10px] font-medium text-primary-dark">{name}</span>
+                    </div>
+                    <div className="flex-1 p-3 sm:p-4"><View/></div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
-          <button type="button" aria-label="Previous product view" onClick={() => go(-1)} className="br-motion-button absolute -left-3 top-1/2 z-20 grid size-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-primary-dark shadow-card hover:bg-lavenderSoft focus-visible:ring-2 focus-visible:ring-primary sm:-left-5 sm:size-11"><ArrowLeft className="size-4" aria-hidden="true"/></button>
-          <button type="button" aria-label="Next product view" onClick={() => go(1)} className="br-motion-button absolute -right-3 top-1/2 z-20 grid size-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-primary-dark shadow-card hover:bg-lavenderSoft focus-visible:ring-2 focus-visible:ring-primary sm:-right-5 sm:size-11"><ArrowRight className="size-4" aria-hidden="true"/></button>
+          <span className="pointer-events-none absolute left-[18%] top-1 z-30 rounded-full bg-gradient-primary px-3 py-1 text-[11px] font-medium text-white shadow-pop">Sample product views</span>
+          <button type="button" aria-label="Previous product view" onClick={() => go(-1)} className="br-motion-button absolute -left-3 top-1/2 z-30 grid size-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-primary-dark shadow-card hover:bg-lavenderSoft focus-visible:ring-2 focus-visible:ring-primary sm:-left-5 sm:size-11"><ArrowLeft className="size-4" aria-hidden="true"/></button>
+          <button type="button" aria-label="Next product view" onClick={() => go(1)} className="br-motion-button absolute -right-3 top-1/2 z-30 grid size-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-primary-dark shadow-card hover:bg-lavenderSoft focus-visible:ring-2 focus-visible:ring-primary sm:-right-5 sm:size-11"><ArrowRight className="size-4" aria-hidden="true"/></button>
         </div>
         <div className="relative mt-4 text-center" aria-live="polite" aria-atomic="true">
-          <p className="text-sm font-semibold text-primary-dark">{views[index].name}</p>
+          <p className="text-sm font-semibold text-primary-dark">{views[index].name} <span className="ml-1 text-[10px] font-normal text-ink-muted">· {index + 1} / {views.length}</span></p>
           <p className="mt-1 min-h-[2.5em] text-xs leading-relaxed text-ink-muted">{views[index].description}</p>
         </div>
         <div role="group" aria-label="Choose product view" className="relative mt-1 flex flex-wrap justify-center gap-1">
-          {views.map(({name}, i) => <button key={name} type="button" aria-label={`Show ${name}`} aria-current={index === i ? "true" : undefined} title={name} onClick={() => setIndex(i)} className="grid size-9 place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-primary"><span aria-hidden="true" className={`h-2 rounded-full motion-safe:transition-all motion-safe:duration-300 ${index === i ? "w-6 bg-primary" : "w-2 bg-accent"}`}/></button>)}
+          {views.map(({name}, i) => <button key={name} type="button" aria-label={`Show ${name}`} aria-current={index === i ? "true" : undefined} title={name} onClick={() => select(i)} className="grid size-9 place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-primary"><span aria-hidden="true" className={`h-2 rounded-full motion-safe:transition-all motion-safe:duration-300 ${index === i ? "w-6 bg-primary" : "w-2 bg-accent"}`}/></button>)}
         </div>
         <p className="relative text-center text-[10px] text-ink-muted">Illustrative views with sample data · no live customer records</p>
       </div>
