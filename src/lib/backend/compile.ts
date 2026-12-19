@@ -175,7 +175,7 @@ async function loadExistingSource(
     (item) => item.id === input.sourceId,
   );
 
-  if (!source) {
+  if (!source || source.speaker !== "client") {
     throw new AppError("INVALID_STATE");
   }
 

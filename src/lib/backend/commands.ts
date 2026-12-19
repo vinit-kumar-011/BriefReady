@@ -4,8 +4,10 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 
 import type { Job, Patch, State } from "../contracts/schemas";
-import { PatchJob } from "../contracts/schemas";
+import { Compile, PatchJob } from "../contracts/schemas";
 import { LIMITS } from "../contracts/protocol";
+import { materialRequirementChanges } from "../brief/amendments";
+import { referenceCompiler } from "../contracts/reference-compiler";
 import {
   deriveTests,
   scanTerms,
@@ -109,6 +111,7 @@ function finishScopeChange(
 
   assertState(job.id, derived);
   assertAppendOnlySources(before, derived);
+  Compile.parse(referenceCompiler.compile(job.id, derived));
 
   const changed = !same(before, derived);
 
@@ -226,6 +229,22 @@ export function applyPatchCommand(
 
       validateEvidence(before, command.evidence);
 
+      const proposedMaterial = {
+        title: command.title ?? existing.title,
+        description: command.description ?? existing.description,
+        category: command.category ?? existing.category,
+        featureKey: command.featureKey,
+        boundaryFlags: [...new Set(command.boundaryFlags)],
+        conflict: command.conflict,
+      };
+      const materialChanges = materialRequirementChanges(existing, proposedMaterial);
+      if (existing.reviewed && materialChanges.length > 0 && command.amendment !== true) {
+        fail("A previously reviewed requirement needs explicit amendment authorization for material changes.");
+      }
+      if (command.amendment === true && (!existing.reviewed || materialChanges.length === 0)) {
+        fail("Explicit amendment authorization requires a material change to a reviewed requirement.");
+      }
+
       let evidenceAmbiguous = existing.evidenceAmbiguous;
 
       if (existing.evidenceAmbiguous) {
@@ -276,21 +295,24 @@ export function applyPatchCommand(
         fail("Only a confirmed requirement can be included.");
       }
 
-      const title = command.title ?? existing.title;
-      const description = command.description ?? existing.description;
+      const proposedTitle = command.title ?? existing.title;
+      const proposedDescription = command.description ?? existing.description;
+      const title = proposedTitle.trim() === existing.title.trim() ? existing.title : proposedTitle;
+      const description = proposedDescription.trim() === existing.description.trim() ? existing.description : proposedDescription;
       const terms = scanTerms(`${title}\n${description}`);
 
       const updated: Requirement = {
         ...existing,
         title,
         description,
+        category: proposedMaterial.category,
         status: command.status,
         reviewed: true,
         evidence: command.evidence,
         evidenceAmbiguous,
         disposition: command.disposition,
         featureKey: command.featureKey,
-        boundaryFlags: [...command.boundaryFlags],
+        boundaryFlags: [...new Set(command.boundaryFlags)],
         conflict: command.conflict,
         vagueTerms: [...terms.vagueTerms],
       };

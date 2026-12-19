@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { BrandLogo } from '@/components/brand/BrandLogo';
@@ -10,23 +10,24 @@ import { AppButton } from '@/components/ui/app-button';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { browserAuth } from '@/lib/supabase/browser';
 
-const field = 'br-motion-field mt-2 w-full rounded-xl border border-line bg-bg/80 px-4 py-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-accent';
-function PasswordField({ id, label, value, onChange, signup, confirm = false }: {
-  id: string; label: string; value: string; onChange: (value: string) => void; signup: boolean; confirm?: boolean;
+const field = 'br-motion-field br-field mt-2 bg-bg/80 placeholder:text-ink-muted/70';
+function PasswordField({ id, label, value, onChange, signup, confirm = false, errorMessage = '' }: {
+  id: string; label: string; value: string; onChange: (value: string) => void; signup: boolean; confirm?: boolean; errorMessage?: string;
 }) {
   const [visible, setVisible] = useState(false);
   const Icon = visible ? EyeOff : Eye;
   return <div>
     <label htmlFor={id} className="block text-sm font-semibold text-ink">{label}</label>
     <div className="relative">
-      <input id={id} className={field + ' pr-12'} type={visible ? 'text' : 'password'} autoComplete={signup ? 'new-password' : 'current-password'} required minLength={signup ? 8 : undefined} value={value} onChange={e => onChange(e.target.value)} placeholder={confirm ? 'Re-enter your password' : signup ? 'Create a password' : 'Enter your password'} />
-      <button type="button" aria-label={visible ? 'Hide password' : 'Show password'} aria-pressed={visible} onClick={() => setVisible(v => !v)} className="absolute right-2 top-1/2 mt-1 -translate-y-1/2 rounded-lg p-2 text-primary-dark hover:bg-lavenderSoft"><Icon className="size-4" aria-hidden /></button>
+      <input id={id} className={field + ' pr-12'} type={visible ? 'text' : 'password'} autoComplete={signup ? 'new-password' : 'current-password'} required minLength={signup ? 8 : undefined} aria-invalid={confirm && errorMessage === 'Passwords do not match.' || undefined} aria-describedby={confirm && errorMessage === 'Passwords do not match.' ? 'auth-feedback' : undefined} value={value} onChange={e => onChange(e.target.value)} placeholder={confirm ? 'Re-enter your password' : signup ? 'Create a password' : 'Enter your password'} />
+      <button type="button" aria-label={visible ? 'Hide password' : 'Show password'} aria-pressed={visible} onClick={() => setVisible(v => !v)} className="absolute right-1 top-1/2 mt-1 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-primary-dark hover:bg-lavenderSoft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><Icon className="size-4" aria-hidden /></button>
     </div>
   </div>;
 }
 
 export function AuthPage() {
   const params = useSearchParams();
+  const router = useRouter();
   const [signup, setSignup] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -49,12 +50,12 @@ export function AuthPage() {
       if (signup) {
         const { data, error } = await auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin + '/auth/callback' } });
         if (error) setMessage('Unable to create the account. Check your details or try signing in.');
-        else if (data.session) window.location.assign('/dashboard');
+        else if (data.session) router.push('/dashboard');
         else setMessage('Check your email for a confirmation link, if confirmation is required.');
       } else {
         const { error } = await auth.signInWithPassword({ email: email.trim(), password });
         if (error) setMessage('Unable to sign in. Check your credentials and email confirmation.');
-        else window.location.assign('/dashboard');
+        else router.push('/dashboard');
       }
     } catch { setMessage('Authentication is unavailable. Please try again.'); }
     finally { lock.current = false; setBusy(false); }
@@ -88,9 +89,9 @@ export function AuthPage() {
           <fieldset disabled={busy} className="space-y-4">
             <div><label htmlFor="auth-email" className="block text-sm font-semibold text-ink">Email address</label><input id="auth-email" className={field} type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" /></div>
             <PasswordField key={signup ? 'new' : 'current'} id="auth-password" label="Password" value={password} onChange={setPassword} signup={signup} />
-            {signup && <PasswordField id="auth-confirm" label="Confirm password" value={confirmation} onChange={setConfirmation} signup confirm />}
+            {signup && <PasswordField id="auth-confirm" label="Confirm password" value={confirmation} onChange={setConfirmation} signup confirm errorMessage={message} />}
           </fieldset>
-          {(message || callbackMessage) && <p role="status" className="rounded-xl bg-lavenderSoft/60 p-3 text-sm text-primary-dark">{message || callbackMessage}</p>}
+          {(message || callbackMessage) && <p id="auth-feedback" role="status" className="rounded-xl bg-lavenderSoft/60 p-3 text-sm text-primary-dark">{message || callbackMessage}</p>}
           <AppButton type="submit" loading={busy} className="h-12 w-full rounded-full">{signup ? 'Create account' : 'Sign in'}<ArrowRight aria-hidden className="size-4" /></AppButton>
         </form>
         <div aria-hidden className="my-5 flex items-center gap-3 text-xs text-ink-muted"><span className="h-px flex-1 bg-line" />OR<span className="h-px flex-1 bg-line" /></div>

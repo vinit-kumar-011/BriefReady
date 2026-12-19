@@ -29,7 +29,7 @@ export function ImpactPreview({ job, responseId }: { job: Job; responseId?: stri
     </div>
     <p>Blockers: {job.compile.blockers.length} now, {p.blockers.length} if accepted.</p>
     {groups.filter(([, ids]) => ids.length).map(([title, ids]) => <div key={title}><p className="font-semibold">{title} ({ids.length})</p><ul className="ml-4 list-disc">{ids.map((id) => <li key={id} className="break-words">{label(id)}</li>)}</ul></div>)}
-    {added.length > 0 && <div><p className="font-semibold text-red-700">New blockers</p><ul className="ml-4 list-disc">{added.map((b) => <li key={b.id} className="break-words">{b.message}</li>)}</ul></div>}
+    {added.length > 0 && <div><p className="font-semibold text-status-error">New blockers</p><ul className="ml-4 list-disc">{added.map((b) => <li key={b.id} className="break-words">{b.message}</li>)}</ul></div>}
     {cleared.length > 0 && <div><p className="font-semibold text-verdict-compiled">Blockers cleared</p><ul className="ml-4 list-disc">{cleared.map((b) => <li key={b.id} className="break-words">{b.message}</li>)}</ul></div>}
   </div>;
 }
@@ -67,15 +67,15 @@ export function ResponseReviewDrawer({ project, responseId, onClose }: { project
   }
 
   return <Modal drawer title={`Response ${shortId(response.id)}`} onClose={onClose}>
-    {project.message && <p role="alert" className="mt-2 text-sm text-red-700">{project.message}</p>}
+    {project.message && <p role="alert" className="mt-2 text-sm text-status-error">{project.message}</p>}
     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
       <span className={chip}>{REVIEW[response.reviewState]}</span>
       <span>Submitted {formatAbsolute(response.submittedAt)}</span>
       {response.reviewedAt && <span>Reviewed {formatAbsolute(response.reviewedAt)}</span>}
       <span>Questionnaire {shortId(response.questionnaireId)}{questionnaire ? `, scope revision ${questionnaire.scopeRevision}` : ''}</span>
     </div>
-    {response.stale && <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">Stale: the scope changed after this questionnaire was published, so this response cannot be accepted. It stays in history. You can dismiss it, then revoke the questionnaire and publish a new one for the current scope.</p>}
-    {moved && pending && <div role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">The project changed while this was open (scope revision {opened} to {job.scopeRevision}). Review the answers and the impact preview again.
+    {response.stale && <p className="mt-3 rounded-xl border border-status-warning-border bg-status-warning-surface p-3 text-sm text-status-warning">Stale: the scope changed after this questionnaire was published, so this response cannot be accepted. It stays in history. You can dismiss it, then revoke the questionnaire and publish a new one for the current scope.</p>}
+    {moved && pending && <div role="alert" className="mt-3 rounded-xl border border-status-warning-border bg-status-warning-surface p-3 text-sm text-status-warning">The project changed while this was open (scope revision {opened} to {job.scopeRevision}). Review the answers and the impact preview again.
       <button type="button" onClick={() => { setOpened(job.scopeRevision); }} className="mt-1 block min-h-11 font-semibold underline">I have reviewed the changes</button></div>}
 
     <h3 className="mt-5 font-display text-xl text-primary-dark">Answers</h3>
@@ -84,7 +84,7 @@ export function ResponseReviewDrawer({ project, responseId, onClose }: { project
         <p className="break-words text-sm font-semibold text-ink">{question?.wording ?? 'Question not found in this questionnaire.'}</p>
         <p className="mt-1 break-words text-sm text-ink">{option ? option.label : ''}{option && a.text ? ': ' : ''}{a.text ?? ''}</p>
         <div className="mt-2 flex flex-wrap gap-2 text-xs">
-          <span className={check ? 'rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-700' : chip}>{kind}</span>
+          <span className={check ? 'rounded-full bg-status-warning-surface px-2 py-0.5 font-semibold text-status-warning' : chip}>{kind}</span>
           {result && <span className="rounded-full bg-bg px-2 py-0.5 font-semibold text-ink">{OUTCOME[result.outcome]}</span>}
         </div>
         {test && <p className="mt-1 break-words text-xs text-ink-muted">Decision: {test.question} (owner {test.owner}, {test.blocking ? 'blocking' : 'non-blocking'})</p>}
@@ -96,7 +96,7 @@ export function ResponseReviewDrawer({ project, responseId, onClose }: { project
     <div className="mt-2">{pending ? <ImpactPreview job={job} responseId={response.id} /> : <p className="text-sm text-ink-muted">This response has been reviewed; the outcomes above are what the server applied.</p>}</div>
 
     {pending && <div className="mt-5 space-y-3 border-t border-line pt-4">
-      {!hasPreview && !response.stale && <p className="text-sm text-amber-700">Accepting needs the server&apos;s impact preview for this response. Refresh the project to load it.</p>}
+      {!hasPreview && !response.stale && <p className="text-sm text-status-warning">Accepting needs the server&apos;s impact preview for this response. Refresh the project to load it.</p>}
       <div className="flex flex-wrap gap-3">
         <button type="button" className={button} disabled={!canAccept} onClick={() => setConfirm('accept')}>Accept response</button>
         <button type="button" className={subtle} disabled={!canDismiss} onClick={() => setConfirm('reopen')}>Dismiss response</button>
@@ -104,7 +104,7 @@ export function ResponseReviewDrawer({ project, responseId, onClose }: { project
     </div>}
 
     {confirm === 'accept' && <Modal title="Accept this response?" onClose={() => setConfirm(null)}>
-      {project.message && <p role="alert" className="mt-2 text-sm text-red-700">{project.message}</p>}
+      {project.message && <p role="alert" className="mt-2 text-sm text-status-error">{project.message}</p>}
       <ul className="mt-3 ml-4 list-disc space-y-1 text-sm text-ink">
         <li>The whole response is applied by the server, creating a new scope revision.</li>
         {unknownCount > 0 && <li>{unknownCount} unknown answer{unknownCount > 1 ? 's' : ''} will stay unresolved.</li>}
@@ -117,7 +117,7 @@ export function ResponseReviewDrawer({ project, responseId, onClose }: { project
       </div>
     </Modal>}
     {confirm === 'reopen' && <Modal title="Dismiss this response?" onClose={() => setConfirm(null)}>
-      {project.message && <p role="alert" className="mt-2 text-sm text-red-700">{project.message}</p>}
+      {project.message && <p role="alert" className="mt-2 text-sm text-status-error">{project.message}</p>}
       <p className="mt-3 text-sm text-ink">Dismissing marks the response as reopened. Its answers are not applied to your scope, and it stays in history. To collect new answers, revoke the questionnaire and publish a new one.</p>
       <div className="mt-4 flex flex-wrap gap-3">
         <button type="button" className={button} disabled={!canDismiss} onClick={() => void review('reopen')}>{busy ? 'Dismissing...' : 'Dismiss response'}</button>

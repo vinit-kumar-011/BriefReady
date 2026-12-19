@@ -5,10 +5,10 @@ import { SectionPill } from "./SectionPill";
 type Benefit = { title: string; text: string; icon: LucideIcon };
 
 const benefits: Benefit[] = [
-  { title: "Reduce Back-and-Forth", text: "Get it right the first time.", icon: Zap },
-  { title: "Ensure Clarity", text: "Eliminate ambiguity.", icon: Target },
-  { title: "Stay Aligned", text: "Keep your team on the same page.", icon: ShieldCheck },
-  { title: "Save Time", text: "Focus on what matters.", icon: Clock },
+  { title: "Focus the conversation", text: "Bring open decisions into one reviewable place.", icon: Zap },
+  { title: "Keep the evidence", text: "Trace reviewed requirements back to their source.", icon: Target },
+  { title: "Share a clearer brief", text: "Separate reviewed scope from unresolved items.", icon: ShieldCheck },
+  { title: "Spend less time reconstructing", text: "Keep project context and changes together.", icon: Clock },
 ];
 
 export function Benefits() {

@@ -43,7 +43,7 @@ export const CompileRequest = z.union([strict({text:text(LIMITS.source),expected
 // Material changes are explicit commands, never raw state replacement.
 export const PatchJob = z.discriminatedUnion('action',[
  strict({action:z.literal('appendClarification'),expectedScopeRevision:revision,text:text(LIMITS.source),speaker:Source.shape.speaker,attest:z.literal(true)}),
- strict({action:z.literal('reviewRequirement'),expectedScopeRevision:revision,requirementId:uuid,disposition:Requirement.shape.disposition,evidence:z.array(Evidence),status:RStatus,title:text(160).optional(),description:text(2000).optional(),featureKey:FeatureKey.nullable(),boundaryFlags:z.array(Boundary),conflict:z.boolean()}),
+ strict({action:z.literal('reviewRequirement'),expectedScopeRevision:revision,requirementId:uuid,disposition:Requirement.shape.disposition,evidence:z.array(Evidence),status:RStatus,title:text(160).optional(),description:text(2000).optional(),category:Category.optional(),amendment:z.literal(true).optional(),featureKey:FeatureKey.nullable(),boundaryFlags:z.array(Boundary),conflict:z.boolean()}),
  strict({action:z.literal('proposeRequirement'),expectedScopeRevision:revision,title:text(160),description:text(2000),category:Category,featureKey:FeatureKey.nullable(),evidence:z.array(Evidence)}),
  strict({action:z.literal('resolveTest'),expectedScopeRevision:revision,testId:text(300),sourceId:uuid,optionId:Option.shape.id.nullable(),text:text(2000)}),
  strict({action:z.literal('reopenTest'),expectedScopeRevision:revision,testId:text(300)}),
@@ -58,8 +58,248 @@ export const Receipt = strict({responseId:uuid,message:z.literal('Answers receiv
 export const ErrorCode = z.enum(Object.keys(ERROR_STATUS) as [keyof typeof ERROR_STATUS,...(keyof typeof ERROR_STATUS)[]]);
 export const Failure = strict({ok:z.literal(false),contractVersion:z.literal(CONTRACT_VERSION),error:strict({code:ErrorCode,message:z.string(),currentScopeRevision:revision.optional(),currentDocRevision:revision.optional(),savedSourceId:uuid.optional(),retryable:z.boolean().optional(),retryAfterSeconds:revision.optional(),fieldErrors:z.record(z.string(),z.array(z.string())).optional()})});
 export const envelope = <T extends z.ZodTypeAny>(data:T)=>z.union([strict({ok:z.literal(true),contractVersion:z.literal(CONTRACT_VERSION),data}),Failure]);
-export const RequestSchemas = {listJobs:z.undefined(),createJob:CreateJob,getJob:z.undefined(),compile:CompileRequest,patchJob:PatchJob,publish:PublishRequest,review:ReviewRequest,revoke:RevokeRequest,getQuestionnaire:z.undefined(),submitQuestionnaire:SubmitRequest} as const;
-export const ResultSchemas = {listJobs:z.array(JobSummary),createJob:JobDTO,getJob:JobDTO,compile:JobDTO,patchJob:JobDTO,publish:PublishResult,review:JobDTO,revoke:JobDTO,getQuestionnaire:PublicForm,submitQuestionnaire:Receipt} as const;
+// Round 3 additive contract schemas. Three baseline HTTP operations remain planned.
+export const Speaker = Source.shape.speaker;
+export type Speaker = z.infer<typeof Speaker>;
+export const ReviewedSegment = strict({ speaker: Speaker, text: text(2000) });
+export type ReviewedSegment = z.infer<typeof ReviewedSegment>;
+export const DraftSegment = strict({ speaker: Speaker, text: text(2000), uncertain: z.boolean() });
+export type DraftSegment = z.infer<typeof DraftSegment>;
+const validSegments = (segments: { text: string }[], ctx: z.RefinementCtx) => {
+  const total = segments.reduce((sum, segment) => sum + segment.text.length, 0);
+  if (total > 10_000) ctx.addIssue({ code: 'custom', message: 'Combined segment text exceeds 10000 UTF-16 units' });
+};
+export const ReviewedSegments = z.array(ReviewedSegment).min(1).max(12).superRefine(validSegments);
+export const DraftSegments = z.array(DraftSegment).min(1).max(12).superRefine(validSegments);
+const MAX_IMAGE_BASE64 = 2_796_204;
+const BASE64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const CanonicalBase64 = z.string().min(4).max(MAX_IMAGE_BASE64).regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/, 'Invalid base64');
+const imageBase64 = CanonicalBase64.superRefine((value, ctx) => {
+  if (value.endsWith('==') && (BASE64_ALPHABET.indexOf(value[value.length - 3]) & 15) !== 0) {
+    ctx.addIssue({ code: 'custom', message: 'Non-canonical base64 padding bits' });
+  } else if (value.endsWith('=') && !value.endsWith('==') && (BASE64_ALPHABET.indexOf(value[value.length - 2]) & 3) !== 0) {
+    ctx.addIssue({ code: 'custom', message: 'Non-canonical base64 padding bits' });
+  }
+});
+export const ExtractConversation = strict({
+  expectedScopeRevision: revision,
+  mimeType: z.enum(['image/jpeg', 'image/png']),
+  imageBase64,
+  consent: z.literal(true),
+});
+export type ExtractConversation = z.infer<typeof ExtractConversation>;
+export const TranscriptDraft = strict({
+  scopeRevision: revision,
+  segments: DraftSegments,
+  notices: z.array(z.string().max(200)).max(5),
+});
+export type TranscriptDraft = z.infer<typeof TranscriptDraft>;
+export const ImportConversation = strict({
+  expectedScopeRevision: revision,
+  segments: ReviewedSegments,
+  attest: z.literal(true),
+});
+export type ImportConversation = z.infer<typeof ImportConversation>;
+export const ImportedConversation = strict({
+  job: JobDTO,
+  importedSourceIds: z.array(uuid).min(1).max(12).refine((ids) => new Set(ids).size === ids.length, 'Duplicate imported source ID'),
+});
+export type ImportedConversation = z.infer<typeof ImportedConversation>;
+
+export const ReasonCode = z.enum([
+  'blocking_decision', 'open_decision', 'booking_confirmation', 'online_payment_selected',
+  'explicit_payment_requirement', 'booking_and_payment_active', 'requirement_completion', 'scope_boundary',
+]);
+export type ReasonCode = z.infer<typeof ReasonCode>;
+const testIdentity = z.string().max(300).refine((value) => {
+  const parts = value.split(':');
+  return parts.length === 3 && uuid.safeParse(parts[0]).success &&
+    (parts[1] === 'project' || uuid.safeParse(parts[1]).success) &&
+    (TEMPLATE_KEYS as readonly string[]).includes(parts[2]);
+}, 'Invalid canonical test identity');
+export const Recommendation = strict({
+  question: Question,
+  testId: testIdentity,
+  reasonCodes: z.array(ReasonCode).min(1).max(8).refine((codes) => new Set(codes).size === codes.length, 'Duplicate reason code'),
+  explanation: text(500),
+  blocking: z.boolean(),
+}).superRefine((recommendation, ctx) => {
+  if (recommendation.question.testIds[0] !== recommendation.testId) {
+    ctx.addIssue({ code: 'custom', path: ['testId'], message: 'Recommendation test does not match question test' });
+  }
+});
+export type Recommendation = z.infer<typeof Recommendation>;
+export const RoundSummary = strict({
+  roundNumber: z.number().int().positive(),
+  questionnaireId: QuestionnaireSummary.shape.id,
+  scopeRevision: revision,
+  status: QuestionnaireSummary.shape.status,
+  responseState: Response.shape.reviewState.nullable(),
+  createdAt: QuestionnaireSummary.shape.createdAt,
+});
+export type RoundSummary = z.infer<typeof RoundSummary>;
+export const ClarificationPlan = strict({
+  scopeRevision: revision,
+  nextRoundNumber: z.number().int().positive(),
+  rounds: z.array(RoundSummary),
+  currentQuestionnaireId: QuestionnaireSummary.shape.id.nullable(),
+  currentResponseState: Response.shape.reviewState.nullable(),
+  canPublishNext: z.boolean(),
+  recommendations: z.array(Recommendation).max(3),
+});
+export type ClarificationPlan = z.infer<typeof ClarificationPlan>;
+export const PublishNext = strict({
+  expectedScopeRevision: revision,
+  previousQuestionnaireId: QuestionnaireSummary.shape.id,
+  selectedTestIds: z.array(text(300)).min(1).max(3).refine((ids) => new Set(ids).size === ids.length, 'Duplicate test ID'),
+  confirmReplace: z.literal(true),
+});
+export type PublishNext = z.infer<typeof PublishNext>;
+
+export const CreateBaseline = strict({
+  expectedScopeRevision: revision,
+  expectedDocRevision: revision,
+  label: text(80),
+  acknowledgeUnresolved: z.boolean(),
+});
+export type CreateBaseline = z.infer<typeof CreateBaseline>;
+export const BaselineSummary = strict({
+  id: uuid,
+  version: z.number().int().positive(),
+  label: text(80),
+  scopeRevision: revision,
+  docRevision: revision,
+  createdAt: timestamp,
+  verdict: Verdict,
+  includedCount: z.number().int().nonnegative(),
+  blockersCount: z.number().int().nonnegative(),
+  warningsCount: z.number().int().nonnegative(),
+});
+export type BaselineSummary = z.infer<typeof BaselineSummary>;
+export const CompareBaseline = strict({ baselineId: uuid, expectedScopeRevision: revision, expectedDocRevision: revision });
+export type CompareBaseline = z.infer<typeof CompareBaseline>;
+export const SnapshotV1 = strict({
+  snapshotVersion: z.literal(1),
+  jobId: JobDTO.shape.id,
+  title: JobDTO.shape.title,
+  scopeRevision: revision,
+  docRevision: revision,
+  state: JobState,
+  presentation: Presentation,
+  compile: Compile,
+});
+export type SnapshotV1 = z.infer<typeof SnapshotV1>;
+export const RequirementView = strict({
+  id: Requirement.shape.id,
+  title: Requirement.shape.title,
+  description: Requirement.shape.description,
+  category: Requirement.shape.category,
+  featureKey: Requirement.shape.featureKey,
+  boundaryFlags: Requirement.shape.boundaryFlags,
+  conflict: Requirement.shape.conflict,
+  disposition: Requirement.shape.disposition,
+  status: Requirement.shape.status,
+  reviewed: Requirement.shape.reviewed,
+});
+export type RequirementView = z.infer<typeof RequirementView>;
+export const RequirementChangeKind = z.enum(['added', 'modified', 'removed']);
+export const RequirementChangedField = z.enum(['title', 'description', 'category', 'featureKey', 'boundaryFlags', 'conflict', 'disposition']);
+function materialRequirementFieldChanged(before: RequirementView, after: RequirementView, field: z.infer<typeof RequirementChangedField>): boolean {
+  if (field === 'title' || field === 'description') return before[field].trim() !== after[field].trim();
+  if (field === 'boundaryFlags') return JSON.stringify([...before.boundaryFlags].sort()) !== JSON.stringify([...after.boundaryFlags].sort());
+  return before[field] !== after[field];
+}
+export const RequirementChange = strict({
+  id: Requirement.shape.id,
+  kind: RequirementChangeKind,
+  before: RequirementView.nullable(),
+  after: RequirementView.nullable(),
+  changedFields: z.array(RequirementChangedField).refine((fields) => new Set(fields).size === fields.length, 'Duplicate changed field'),
+}).superRefine((change, ctx) => {
+  const { before, after } = change;
+  if ((before && before.id !== change.id) || (after && after.id !== change.id)) {
+    ctx.addIssue({ code: 'custom', path: ['id'], message: 'Requirement change record identity mismatch' });
+  }
+  if (change.kind === 'added' && (before !== null || after === null)) {
+    ctx.addIssue({ code: 'custom', path: ['kind'], message: 'Added change requires null before and a populated after record' });
+  }
+  if (change.kind === 'removed' && (before === null || after !== null)) {
+    ctx.addIssue({ code: 'custom', path: ['kind'], message: 'Removed change requires a populated before and null after record' });
+  }
+  if (change.kind === 'modified') {
+    if (before === null || after === null) {
+      ctx.addIssue({ code: 'custom', path: ['kind'], message: 'Modified change requires both records' });
+    } else {
+      const fields = RequirementChangedField.options.filter((field) => materialRequirementFieldChanged(before, after, field));
+      if (fields.length === 0 || fields.length !== change.changedFields.length || fields.some((field) => !change.changedFields.includes(field))) {
+        ctx.addIssue({ code: 'custom', path: ['changedFields'], message: 'Modified change fields must exactly match material field differences' });
+      }
+    }
+  }
+});
+export type RequirementChange = z.infer<typeof RequirementChange>;
+export const TestView = strict({
+  id: testIdentity,
+  key: Test.shape.key,
+  question: Test.shape.question,
+  owner: Test.shape.owner,
+  active: Test.shape.active,
+  blocking: Test.shape.blocking,
+  state: Test.shape.state,
+  decisionOptionId: Decision.shape.optionId,
+  decisionText: Decision.shape.text.nullable(),
+}).superRefine((view, ctx) => {
+  if (view.id.split(':')[2] !== view.key) ctx.addIssue({ code: 'custom', path: ['key'], message: 'Test key does not match canonical test identity' });
+});
+export type TestView = z.infer<typeof TestView>;
+export const TestChangeFlag = z.enum([
+  'activated', 'deactivated', 'resolved', 'reopened', 'decision_changed',
+  'blocking_changed', 'owner_changed', 'dependency_changed', 'question_changed',
+]);
+export const TestChange = strict({
+  id: testIdentity,
+  before: TestView.nullable(),
+  after: TestView.nullable(),
+  flags: z.array(TestChangeFlag).min(1).refine((flags) => new Set(flags).size === flags.length, 'Duplicate test change flag'),
+}).superRefine((change, ctx) => {
+  const { before, after, flags } = change;
+  if (!before && !after) ctx.addIssue({ code: 'custom', message: 'Test change requires a before or after record' });
+  if ((before && before.id !== change.id) || (after && after.id !== change.id)) {
+    ctx.addIssue({ code: 'custom', path: ['id'], message: 'Test change record identity mismatch' });
+  }
+  const both = before !== null && after !== null;
+  for (const flag of flags) {
+    const valid = flag === 'activated' ? !!after?.active && (!before || !before.active)
+      : flag === 'deactivated' ? !!before?.active && (!after || !after.active)
+      : flag === 'resolved' ? !!after && after.state === 'resolved' && (!before || before.state !== 'resolved')
+      : flag === 'reopened' ? !!before && before.state === 'resolved' && after?.state === 'unresolved'
+      : flag === 'decision_changed' ? both && (before.decisionOptionId !== after.decisionOptionId || before.decisionText?.trim() !== after.decisionText?.trim())
+      : flag === 'blocking_changed' ? both && before.blocking !== after.blocking
+      : flag === 'owner_changed' ? both && before.owner !== after.owner
+      : flag === 'question_changed' ? both && before.question.trim() !== after.question.trim()
+      : true; // dependency_changed is a redacted flag; the signature is intentionally absent from TestView.
+    if (!valid) ctx.addIssue({ code: 'custom', path: ['flags'], message: `Inconsistent ${flag} flag` });
+  }
+});
+export type TestChange = z.infer<typeof TestChange>;
+export const BaselineComparison = strict({
+  baseline: BaselineSummary,
+  currentScopeRevision: revision,
+  currentDocRevision: revision,
+  currentVerdict: Verdict,
+  currentBlockers: z.array(Diagnostic),
+  currentWarnings: z.array(Diagnostic),
+  presentationChanged: z.boolean(),
+  requirementChanges: z.array(RequirementChange),
+  pendingCurrent: z.array(RequirementView),
+  provenanceChangedIds: z.array(uuid).refine((ids) => new Set(ids).size === ids.length, 'Duplicate provenance changed ID'),
+  testChanges: z.array(TestChange),
+  potentialScopeExpansion: z.boolean(),
+});
+export type BaselineComparison = z.infer<typeof BaselineComparison>;
+
+export const RequestSchemas = {listJobs:z.undefined(),createJob:CreateJob,getJob:z.undefined(),compile:CompileRequest,patchJob:PatchJob,publish:PublishRequest,review:ReviewRequest,revoke:RevokeRequest,getQuestionnaire:z.undefined(),submitQuestionnaire:SubmitRequest,extractConversation:ExtractConversation,importConversation:ImportConversation,getClarificationPlan:z.undefined(),publishNext:PublishNext,listBaselines:z.undefined(),createBaseline:CreateBaseline,compareBaseline:CompareBaseline} as const;
+export const ResultSchemas = {listJobs:z.array(JobSummary),createJob:JobDTO,getJob:JobDTO,compile:JobDTO,patchJob:JobDTO,publish:PublishResult,review:JobDTO,revoke:JobDTO,getQuestionnaire:PublicForm,submitQuestionnaire:Receipt,extractConversation:TranscriptDraft,importConversation:ImportedConversation,getClarificationPlan:ClarificationPlan,publishNext:PublishResult,listBaselines:z.array(BaselineSummary),createBaseline:BaselineSummary,compareBaseline:BaselineComparison} as const;
 export type Job = z.infer<typeof JobDTO>;
 export type State = z.infer<typeof JobState>;
 export type Patch = z.infer<typeof PatchJob>;

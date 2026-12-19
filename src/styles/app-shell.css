@@ -1,7 +1,3 @@
-/* Scoped to the app shell: routes the Tailwind font tokens to the next/font families. */
-.br-shell {
-  font-family: var(--font-inter), Inter, system-ui, sans-serif;
-}
-.br-shell .font-display {
-  font-family: var(--font-playfair), "Playfair Display", Georgia, serif;
-}
+/* Scoped workspace typography uses local platform font stacks. */
+.br-shell { font-family: Arial, "Helvetica Neue", ui-sans-serif, system-ui, sans-serif; }
+.br-shell .font-display { font-family: Georgia, "Times New Roman", serif; }

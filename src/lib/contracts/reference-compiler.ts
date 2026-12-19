@@ -1,5 +1,5 @@
 // Pure R2 reference logic. Backend owns auth, AI extraction, manual commands and persistence.
-import {deriveTests, included, nextQuestions, questionFor, isBookingActive, isPaymentActive, answerOutcome, serializeAnswer, TEMPLATES} from './templates';
+import {deriveTests, included, nextQuestions, questionFor, answerOutcome, serializeAnswer} from './templates';
 import type {CompilerPort, EvidenceMatch} from './compiler-port';
 import type {State,CompileResult,Published} from './schemas';
 import type {z} from 'zod';

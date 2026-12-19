@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
-import { LayoutDashboard, FileText, ScanSearch, MessageSquare, ScrollText, RefreshCw } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { LayoutDashboard, FileText, ScanSearch, MessageSquare, ScrollText, RefreshCw, History } from "lucide-react";
 import { useProject } from "@/hooks/useProject";
 import { VerdictBadge } from "@/components/dashboard/VerdictBadge";
 import { formatAbsolute, shortId } from "@/lib/dashboard/format";
@@ -13,6 +13,7 @@ import { SourcesTab } from "./SourcesTab";
 import { CompilerTab } from "./CompilerTab";
 import { BriefTab } from "./brief/BriefTab";
 import { QuestionsTab } from "./questions/QuestionsTab";
+import { VersionsTab } from "./versions/VersionsTab";
 
 const DASH = "\u2014";
 const TABS = [
@@ -21,6 +22,7 @@ const TABS = [
   { key: "compile", label: "Compile", icon: ScanSearch },
   { key: "questions", label: "Questions", icon: MessageSquare },
   { key: "brief", label: "Brief", icon: ScrollText },
+  { key: "versions", label: "Versions", icon: History },
 ];
 
 export function ProjectWorkspace() {
@@ -31,8 +33,20 @@ export function ProjectWorkspace() {
   const tab = params.get("tab");
   const focus = params.get("focus");
   const active = TABS.find((t) => t.key === tab) ?? TABS[0];
+  const workspaceNav = useRef<HTMLElement>(null);
   const base = `/jobs/${encodeURIComponent(id)}`;
   const hasJob = !!job;
+
+  // Keep a directly-linked active section visible in the horizontally scrollable tab strip.
+  useEffect(() => {
+    const nav = workspaceNav.current;
+    const current = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !current) return;
+    const navBox = nav.getBoundingClientRect();
+    const itemBox = current.getBoundingClientRect();
+    const offset = itemBox.left < navBox.left ? itemBox.left - navBox.left : itemBox.right > navBox.right ? itemBox.right - navBox.right : 0;
+    if (offset) nav.scrollBy({ left: offset, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [active.key]);
 
   // Focus deep links: ?tab=...&focus=<requirement, test or source id>. Any element that carries
   // data-focus-id (or a matching DOM id) in a visible tab is selected, scrolled into view and focused.
@@ -44,6 +58,7 @@ export function ProjectWorkspace() {
         Array.from(document.querySelectorAll<HTMLElement>("[data-focus-id]")).find((n) => n.dataset.focusId === focus && n.offsetParent !== null) ??
         document.getElementById(focus);
       if (!el) return;
+      for (let disclosure = el.closest('details'); disclosure; disclosure = disclosure.parentElement?.closest('details') ?? null) disclosure.open = true;
       el.setAttribute("data-focus-hit", "true");
       if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
       const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -86,7 +101,7 @@ export function ProjectWorkspace() {
         <span aria-current="page">{job?.title ?? DASH}</span>
       </nav>
       {notes.length > 0 && (
-        <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-800">
+        <div role="alert" className="rounded-xl border border-status-warning-border bg-status-warning-surface px-4 py-2 text-sm text-status-warning">
           {notes.join(" ")}
         </div>
       )}
@@ -128,7 +143,8 @@ export function ProjectWorkspace() {
           )}
         </div>
       </header>
-      <nav aria-label="Workspace" className="flex overflow-x-auto border-b border-line">
+      <nav ref={workspaceNav} aria-label="Project workspace sections" aria-describedby="workspace-scroll-hint" tabIndex={0} className="flex min-w-0 scroll-px-2 overflow-x-auto overscroll-x-contain border-b border-line py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <span id="workspace-scroll-hint" className="sr-only">Scrollable section links. Use horizontal scrolling to see all six sections.</span>
         {TABS.map(({ key, label, icon: Icon }) => (
           <Link
             key={key}
@@ -152,10 +168,13 @@ export function ProjectWorkspace() {
       <div hidden={active.key !== "brief"}>
         <BriefTab key={id} project={project} base={base} active={active.key === "brief"} />
       </div>
+      <div hidden={active.key !== "versions"}>
+        <VersionsTab key={id} project={project} base={base} active={active.key === "versions"} />
+      </div>
       {active.key === "compile" ? (
         <CompilerTab key={id} project={project} base={base} />
       ) : active.key === "overview" ? (
-        <ProjectOverview job={job} loading={phase === "loading"} base={base} />
+        <ProjectOverview job={job} loading={phase === "loading"} base={base} stale={stale} busy={busy} />
       ) : null}
     </div>
   );

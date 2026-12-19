@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { createElement } from 'react';
 import { LockKeyhole, RefreshCw, ServerCrash, TriangleAlert, WifiOff } from 'lucide-react';
 import { AppButton, buttonClasses } from '@/components/ui/app-button';
 import type { DashboardError } from '@/lib/dashboard/errors';
@@ -31,7 +32,7 @@ function iconFor(kind: DashboardError['kind']) {
 }
 
 export function ErrorPanel({ error, onRetry, retrying, retryIn, variant = 'page', staleNote }: Props) {
-  const Icon = iconFor(error.kind);
+  const icon = iconFor(error.kind);
   const banner = variant === 'banner';
   const action =
     error.kind === 'unauthorized' ? (
@@ -67,7 +68,7 @@ export function ErrorPanel({ error, onRetry, retrying, retryIn, variant = 'page'
           banner ? 'h-10 w-10 bg-verdict-warning/10 text-verdict-warning' : 'h-14 w-14 bg-lavenderSoft text-primary-dark',
         )}
       >
-        <Icon aria-hidden className={banner ? 'h-5 w-5' : 'h-7 w-7'} />
+        {createElement(icon, { 'aria-hidden': true, className: banner ? 'h-5 w-5' : 'h-7 w-7' })}
       </span>
       <div className={cn('min-w-0', banner ? 'flex-1' : 'mt-5')}>
         <h2 className={banner ? 'text-sm font-semibold text-ink' : 'font-display text-3xl text-primary-dark'}>

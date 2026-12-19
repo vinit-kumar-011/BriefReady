@@ -160,7 +160,7 @@ export function DashboardPreview() {
               const motion = deck.motion?.card === i ? deck.motion.direction : undefined;
               const style = {"--deck-depth": depth, "--deck-scale": 1 - depth * .008, zIndex: views.length - depth} as CSSProperties;
               return (
-                <article key={name} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${views.length}: ${name}`} aria-hidden={depth !== 0}
+                <article key={name} id={`product-view-${i + 1}`} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${views.length}: ${name}`} aria-hidden={depth !== 0} inert={depth !== 0}
                   data-depth={depth} data-motion={motion} style={style}
                   onAnimationEnd={event => {
                     if (event.target !== event.currentTarget || !event.animationName.startsWith("br-deck-to-")) return;
@@ -180,15 +180,15 @@ export function DashboardPreview() {
             })}
           </div>
           <span className="pointer-events-none absolute left-[18%] top-1 z-30 rounded-full bg-gradient-primary px-3 py-1 text-[11px] font-medium text-white shadow-pop">Sample product views</span>
-          <button type="button" aria-label="Previous product view" aria-disabled={!!deck.motion} onClick={() => go(-1)} className="br-motion-button absolute -left-3 top-1/2 z-30 grid size-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-primary-dark shadow-card hover:bg-lavenderSoft focus-visible:ring-2 focus-visible:ring-primary sm:-left-5 sm:size-11"><ArrowLeft className="size-4" aria-hidden="true"/></button>
-          <button type="button" aria-label="Next product view" aria-disabled={!!deck.motion} onClick={() => go(1)} className="br-motion-button absolute -right-3 top-1/2 z-30 grid size-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-primary-dark shadow-card hover:bg-lavenderSoft focus-visible:ring-2 focus-visible:ring-primary sm:-right-5 sm:size-11"><ArrowRight className="size-4" aria-hidden="true"/></button>
+          <button type="button" aria-label="Previous product view" aria-disabled={!!deck.motion} onClick={() => go(-1)} className="br-motion-button absolute -left-3 top-1/2 z-30 grid size-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-primary-dark shadow-card hover:bg-lavenderSoft focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 sm:-left-5 sm:size-11"><ArrowLeft className="size-4" aria-hidden="true"/></button>
+          <button type="button" aria-label="Next product view" aria-disabled={!!deck.motion} onClick={() => go(1)} className="br-motion-button absolute -right-3 top-1/2 z-30 grid size-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-primary-dark shadow-card hover:bg-lavenderSoft focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 sm:-right-5 sm:size-11"><ArrowRight className="size-4" aria-hidden="true"/></button>
         </div>
         <div className="relative mt-4 text-center" aria-live="polite" aria-atomic="true">
           <p className="text-sm font-semibold text-primary-dark">{views[index].name} <span className="ml-1 text-[10px] font-normal text-ink-muted">· {index + 1} / {views.length}</span></p>
           <p className="mt-1 min-h-[2.5em] text-xs leading-relaxed text-ink-muted">{views[index].description}</p>
         </div>
         <div role="group" aria-label="Choose product view" className="relative mt-1 flex flex-wrap justify-center gap-1">
-          {views.map(({name}, i) => <button key={name} type="button" aria-label={`Show ${name}`} aria-current={index === i ? "true" : undefined} aria-disabled={!!deck.motion} title={name} onClick={() => select(i)} className="grid size-9 place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-primary"><span aria-hidden="true" className={`h-2 rounded-full motion-safe:transition-all motion-safe:duration-300 ${index === i ? "w-6 bg-primary" : "w-2 bg-accent"}`}/></button>)}
+          {views.map(({name}, i) => <button key={name} type="button" aria-label={`Show ${name}`} aria-controls={`product-view-${i + 1}`} aria-pressed={index === i} aria-disabled={!!deck.motion} title={name} onClick={() => select(i)} className="grid size-9 place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-primary"><span aria-hidden="true" className={`h-2 rounded-full motion-safe:transition-all motion-safe:duration-300 ${index === i ? "w-6 bg-primary" : "w-2 bg-accent"}`}/></button>)}
         </div>
         <p className="relative text-center text-[10px] text-ink-muted">Illustrative views with sample data · no live customer records</p>
       </div>

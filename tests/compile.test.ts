@@ -350,6 +350,21 @@ describe("BriefReady compile service", () => {
     expect(mocks.getJobDTO).toHaveBeenCalledWith(ownerId, jobId);
   });
 
+  it.each(["freelancer", "unknown"] as const)("rejects existing source attributed to %s server-side", async (speaker) => {
+    const source = { ...job.state.sources[0], speaker, reviewed: false };
+    const state = JobState.parse(referenceCompiler.deriveTests(jobId, { version: 1, sources: [source], requirements: [], tests: [], unsupported: [] }));
+    prepare(state, job.scopeRevision);
+    await expect(compileJob(ownerId, jobId, { sourceId: source.id, expectedScopeRevision: job.scopeRevision })).rejects.toMatchObject({ code: "INVALID_STATE" });
+    expect(mocks.extractCandidates).not.toHaveBeenCalled();
+    expect(mocks.rpcApplyScope).not.toHaveBeenCalled();
+  });
+
+  it("rejects an existing source when the requested scope revision is stale", async () => {
+    prepare(job.state, job.scopeRevision + 1);
+    await expect(compileJob(ownerId, jobId, { sourceId: job.state.sources[0].id, expectedScopeRevision: job.scopeRevision })).rejects.toMatchObject({ code: "REVISION_CONFLICT" });
+    expect(mocks.extractCandidates).not.toHaveBeenCalled();
+  });
+
   it("rejects an unknown source ID without calling Gemini", async () => {
     prepare(job.state, job.scopeRevision);
 

@@ -63,12 +63,14 @@ const KNOWN_SQL_CODES: ErrorCode[] = [
  */
 export function fromDbError(error: { message?: string; code?: string; details?: string } | null): AppError {
   const msg = error?.message ?? '';
+  const detail = `${msg} ${error?.details ?? ''}`;
   const exact = KNOWN_SQL_CODES.find((c) => msg === c || msg.startsWith(`${c}`));
   if (exact) return new AppError(exact);
   if (error?.code === '23505') {
     // unique_violation: one_nonrevoked_questionnaire or responses.questionnaire_id
     if (msg.includes('one_nonrevoked_questionnaire')) return new AppError('LINK_EXISTS');
     if (msg.includes('responses_questionnaire_id_key')) return new AppError('ALREADY_SUBMITTED');
+    if (detail.includes('scope_baselines_job_version_key') || detail.includes('scope_baselines_job_revisions_key')) return new AppError('INVALID_STATE');
   }
   // Network failure, timeout, or anything unknown: the write MAY have committed. Client must refetch.
   if (!error?.code || /fetch failed|network|timeout/i.test(msg)) {

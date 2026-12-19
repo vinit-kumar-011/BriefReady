@@ -15,9 +15,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-serif: var(--font-serif-display), Georgia, "Times New Roman", serif;
+  --font-sans: Arial, "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --font-serif: Georgia, "Times New Roman", serif;
   --color-ink: var(--br-ink);
   --color-muted-ink: var(--br-muted-ink);
   --color-violet-deep: var(--br-violet-deep);
@@ -34,7 +34,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: Arial, "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Shared workspace tokens, migrated from dashboard Tailwind v3. */
@@ -52,7 +52,7 @@ body {
   --color-verdict-failed: #B91C1C;
   --color-verdict-warning: #B45309;
   --color-verdict-compiled: #15803D;
-  --font-display: 'Playfair Display', Georgia, serif;
+  --font-display: Georgia, "Times New Roman", serif;
   --radius-card: 16px;
   --shadow-card: 0 8px 24px -12px rgba(45,25,73,0.10);
   --shadow-pop: 0 12px 40px -16px rgba(120,66,184,0.35);
@@ -65,8 +65,16 @@ body {
 }
 
 /* stage6: shared polish */
-html, body { max-width: 100%; overflow-x: clip; }
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+html { max-width: 100%; }
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--br-focus-ring); outline-offset: 2px; }
+.br-field { width: 100%; border: 1px solid var(--br-interactive-border); border-radius: .75rem; background: var(--color-surface); padding: .75rem 1rem; color: var(--br-ink); font-family: Arial, "Helvetica Neue", ui-sans-serif, system-ui, sans-serif; font-size: .875rem; line-height: 1.5; }
+.br-field::placeholder { color: var(--color-ink-muted); }
+.br-field:focus-visible { border-color: var(--br-focus-ring); }
+.br-field:disabled { color: var(--br-disabled-fg); background: var(--br-disabled-bg); border-color: var(--br-disabled-border); cursor: not-allowed; opacity: 1; }
+.br-questionnaire-field { font-size: 16px; }
+@media (max-width: 40rem) {
+  .br-field { font-size: 16px; }
+}
 [data-focus-hit] { outline: 2px solid var(--color-primary); outline-offset: 4px; border-radius: 0.75rem; background-color: color-mix(in srgb, var(--color-accent) 25%, transparent); }
 pre, code { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) {

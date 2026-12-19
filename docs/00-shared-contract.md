@@ -18,6 +18,13 @@ Same-origin `/api` only. Frontend calls `request(operation, params, body)` from 
 | revoke | POST /api/jobs/[id]/revoke | RevokeRequest | JobDTO / 200 |
 | getQuestionnaire | GET /api/q/[token] | undefined | PublicForm / 200 |
 | submitQuestionnaire | POST /api/q/[token] | SubmitRequest | Receipt / 201 |
+| extractConversation | POST /api/jobs/[id]/conversation/extract | ExtractConversation | TranscriptDraft / 200 |
+| importConversation | POST /api/jobs/[id]/conversation/import | ImportConversation | ImportedConversation / 200 |
+| getClarificationPlan | GET /api/jobs/[id]/clarification | undefined | ClarificationPlan / 200 |
+| publishNext | POST /api/jobs/[id]/questions/next | PublishNext | PublishResult / 201 |
+| listBaselines | GET /api/jobs/[id]/baselines | undefined | BaselineSummary[] / 200 |
+| createBaseline | POST /api/jobs/[id]/baselines | CreateBaseline | BaselineSummary / 201 |
+| compareBaseline | POST /api/jobs/[id]/baselines/compare | CompareBaseline | BaselineComparison / 200 |
 
 `schemas.ts` enumerates all exact request/data fields. `JobDTO` includes state, presentation, compile, effectiveTestStates, questionnaires[], responses[], events[], reviewPreview; compile includes `manualQuestions` for all active tests, including internal freelancer-only decisions, and `nextQuestions` for the top eligible client questions; list includes JobSummary with pendingResponse. `PublishResult={job,questionnaireId,url}`; raw URL exists only here. `Receipt={responseId,message:'Answers received'}`. PublicForm returns live job title and public questions only. IDs: jobs/requirements/sources/response/questionnaire are UUIDs; test ID is `${jobId}:${requirementId ?? 'project'}:${key}`; question ID is SHA-256 hex of `briefready-question-v1:` + test ID, scoped to publication. Never parse IDs to infer behavior. A question ID is not a bearer token.
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Plus, RefreshCw } from 'lucide-react';
 import { AppButton } from '@/components/ui/app-button';
 import { useCountdown } from '@/hooks/use-countdown';
@@ -19,6 +19,21 @@ import { StatFilterCards } from './StatFilterCards';
 import { FeaturedPanel, ResponsesPanel, ActivityPanel, EmptyGroup, type DataPhase } from './DashboardPanels';
 
 type Detail = ResultFor<'getJob'>;
+function SelectedJobDetail({ id, requestKey, children }: { id?: string; requestKey: string; children: (detail: Detail | null, phase: DataPhase) => ReactNode }) {
+  const [result, setResult] = useState<{ key: string; detail: Detail | null; phase: DataPhase }>(() => ({ key: requestKey, detail: null, phase: id ? 'loading' : 'ready' }));
+  useEffect(() => {
+    let active = true;
+    if (!id) return;
+    request('getJob', { id }, undefined).then((detail) => {
+      if (active) setResult({ key: requestKey, detail, phase: 'ready' });
+    }).catch(() => {
+      if (active) setResult({ key: requestKey, detail: null, phase: 'unavailable' });
+    });
+    return () => { active = false; };
+  }, [id, requestKey]);
+  const current = result.key === requestKey ? result : { key: requestKey, detail: null, phase: 'loading' as const };
+  return <>{children(current.detail, current.phase)}</>;
+}
 const verdicts = ['failed','warning','compiled'] as const;
 
 export function JobsDashboard() {
@@ -28,9 +43,6 @@ export function JobsDashboard() {
   const [filter,setFilter]=useState<JobFilter>('all');
   const [query,setQuery]=useState('');
   
-  const [detail,setDetail]=useState<Detail|null>(null);
-  const [detailState,setDetailState]=useState<DataPhase>('loading');
-  const [detailKey,setDetailKey]=useState<string|null>(null);
   // A failed refresh is not a successful empty list. Hide data until a valid response returns.
   const available=error || loading ? null : jobs;
   const phase:DataPhase=available!==null?'ready':loading?'loading':'unavailable';
@@ -42,21 +54,8 @@ export function JobsDashboard() {
   const selected=featured ?? sorted?.[0] ?? null;
   const selectedId=selected?.id;
   const selectedKey=selected ? `${selected.id}:${selected.updatedAt}:${loadedAt}` : null;
-  useEffect(()=>{
-    let active=true;
-    setDetail(null); setDetailKey(null);
-    if(!selectedId || !selectedKey) return;
-    setDetailState('loading');
-    request('getJob',{id:selectedId},undefined).then(value=>{
-      if(active){setDetail(value);setDetailKey(selectedKey);setDetailState('ready');}
-    }).catch(()=>{if(active){setDetail(null);setDetailKey(selectedKey);setDetailState('unavailable');}});
-    return ()=>{active=false;};
-  },[selectedId,selectedKey]);
-  const currentDetail=selectedKey!==null && detailKey===selectedKey && detail?.id===selectedId ? detail : null;
-  const currentDetailPhase:DataPhase=phase!=='ready'?phase:!selectedId?'ready':detailKey===selectedKey?detailState:'loading';
-  const canCreate=phase==='ready'&&!loading;
   function clearFilters(){setFilter('all');setQuery('');}
-  return <div className="space-y-6">
+  return <SelectedJobDetail id={selectedId} requestKey={selectedKey ?? ''}>{(currentDetail, currentDetailPhase) => <div className="space-y-6">
     <header className="br-motion-enter flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
       <div><p className="text-xs font-semibold uppercase tracking-widest text-primary">Freelancer workspace</p><h1 className="mt-2 font-display text-3xl text-primary-dark sm:text-5xl">Scope <em className="text-primary">readiness</em> at a glance.</h1><p className="mt-2 text-sm text-ink-muted">Diagnose project scope issues and track client responses.</p></div>
       <div className="flex flex-wrap gap-2"><AppButton variant="secondary" icon={RefreshCw} onClick={refresh} loading={loading} disabled={loading||retryIn>0}>{retryIn>0?`Refresh in ${retryIn}s`:'Refresh'}</AppButton><AppButton icon={Plus} onClick={()=>router.push('/jobs/new')}>Create new project</AppButton></div>
@@ -79,5 +78,5 @@ export function JobsDashboard() {
       <aside className="min-w-0 space-y-5"><ResponsesPanel jobs={available} phase={phase} /><ActivityPanel job={currentDetail} phase={currentDetailPhase} /></aside>
     </div>
     
-  </div>;
+  </div>}</SelectedJobDetail>;
 }

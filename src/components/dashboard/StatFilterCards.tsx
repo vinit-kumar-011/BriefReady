@@ -4,7 +4,7 @@ import type { JobCounts, JobFilter } from '@/lib/dashboard/filters';
 
 const CARDS = [
   { key: 'all', label: 'Total projects', hint: 'All your projects', icon: FolderKanban, tone: 'text-primary bg-lavenderSoft' },
-  { key: 'failed', label: 'Needs review', hint: 'Blocking decisions', icon: AlertCircle, tone: 'text-verdict-failed bg-verdict-failed/10' },
+  { key: 'failed', label: 'Needs attention', hint: 'Blocking issues reported', icon: AlertCircle, tone: 'text-verdict-failed bg-verdict-failed/10' },
   { key: 'review', label: 'Client responses', hint: 'Awaiting your review', icon: MessageSquare, tone: 'text-primary bg-lavenderSoft' },
   { key: 'compiled', label: 'Compiled', hint: 'Configured checks passed', icon: CheckCircle2, tone: 'text-verdict-compiled bg-verdict-compiled/10' },
 ] as const;

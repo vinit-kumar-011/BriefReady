@@ -1,4 +1,5 @@
-import type { Job } from '@/lib/contracts/schemas';
+import type { ClarificationPlan, Job } from '@/lib/contracts/schemas';
+import { LIMITS } from '@/lib/contracts/protocol';
 
 export type Question = Job['compile']['manualQuestions'][number];
 export type Test = Job['state']['tests'][number];
@@ -37,3 +38,45 @@ export function routeDecisions(job: Job): Item[] {
 }
 
 export const openQuestionnaire = (job: Job) => [...job.questionnaires].filter((q) => q.status !== 'revoked').sort(byNewest)[0] ?? null;
+
+// Standard preparation is intentionally independent from adaptive next-round eligibility.
+export function standardPreparationDisabledReason(job: Job | null, canWrite: boolean, busy: boolean, eligibleCount: number, stale: boolean, blocked = false, wait = 0) {
+  if (!job) return 'Project data is unavailable. Refresh before preparing questions.';
+  if (stale) return 'This project snapshot is stale. Refresh before preparing questions.';
+  if (busy) return 'A project update is in progress. Wait for it to finish.';
+  if (wait > 0) return `A rate limit is active. Try again in ${wait} seconds.`;
+  if (blocked) return 'Project writes are paused until a successful refresh confirms the current state.';
+  if (!canWrite) return 'This project is read-only.';
+  if (openQuestionnaire(job)) return 'A questionnaire is already open. Revoke it before preparing another.';
+  if (!eligibleCount) return 'No client-eligible questions are available right now.';
+  return '';
+}
+
+export function adaptiveRecommendationTitle(wording: string) {
+  return wording.trim() || 'Clarification question';
+}
+
+export function normalizeQuestionSelection(selected: string[], eligibleIds: string[]) {
+  const eligible = new Set(eligibleIds);
+  const seen = new Set<string>();
+  return selected.filter((id) => {
+    if (!eligible.has(id) || seen.has(id) || seen.size >= LIMITS.questions) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
+export function toggleQuestionSelection(selected: string[], id: string, eligibleIds: string[]) {
+  const live = normalizeQuestionSelection(selected, eligibleIds);
+  return live.includes(id) ? live.filter((selectedId) => selectedId !== id) : live.length >= LIMITS.questions || !eligibleIds.includes(id) ? live : [...live, id];
+}
+
+export function adaptiveDisabledReason(plan: ClarificationPlan, job: Job) {
+  if (plan.canPublishNext) return '';
+  if (plan.scopeRevision !== job.scopeRevision) return 'The clarification plan is for an older scope revision. Refresh the project and plan.';
+  if (!plan.currentQuestionnaireId) return 'There is no current questionnaire to replace. Use standard preparation if client-eligible questions are available.';
+  if (plan.currentResponseState === 'submitted') return 'Review the submitted response before preparing a replacement round.';
+  if (plan.currentResponseState !== 'accepted' && plan.currentResponseState !== 'reopened') return 'A replacement requires a current questionnaire with a reviewed response. Standard preparation is a separate workflow.';
+  if (!plan.recommendations.length) return 'The compiler has no eligible recommendations for another round. Standard preparation remains a separate workflow when available.';
+  return 'The current questionnaire lifecycle does not permit a replacement right now.';
+}

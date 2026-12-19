@@ -19,6 +19,10 @@ type Draft = { optionId?: string; text?: string };
 const codeOf = (e: unknown) => e instanceof ApiError ? e.code : '';
 
 export function QuestionnairePage({ token }: { token: string | null }) {
+  return <QuestionnairePageForToken key={token ?? 'no-token'} token={token} />;
+}
+
+function QuestionnairePageForToken({ token }: { token: string | null }) {
   const [view, setView] = useState<View>('loading');
   const [form, setForm] = useState<Form | null>(null);
   const [draft, setDraft] = useState<Record<string, Draft>>({});
@@ -62,9 +66,28 @@ export function QuestionnairePage({ token }: { token: string | null }) {
   useEffect(() => {
     epoch.current++;
     lock.current = false;
-    void load();
-    return () => { epoch.current++; lock.current = false; };
-  }, [load]);
+    const generation = epoch.current;
+    if (token && !lock.current && Date.now() >= until.current) {
+      lock.current = true;
+      request('getQuestionnaire', { token }, undefined).then((data) => {
+        if (generation !== epoch.current) return;
+        setForm(data);
+        setView('ready');
+        setUncertain(false);
+        setMessage('');
+      }).catch((error: unknown) => {
+        if (generation !== epoch.current) return;
+        cool(error);
+        const code = codeOf(error);
+        setView(code === 'NOT_FOUND' ? 'unavailable' : code === 'ALREADY_SUBMITTED' ? 'received' : 'error');
+      }).finally(() => {
+        if (generation === epoch.current) { lock.current = false; setBusy(false); }
+      });
+    }
+    const requestEpoch = epoch;
+    const requestLock = lock;
+    return () => { requestEpoch.current++; requestLock.current = false; };
+  }, [load, token]);
 
   const answers: Answer[] | null = form ? (() => {
     const out: Answer[] = [];
@@ -109,7 +132,7 @@ export function QuestionnairePage({ token }: { token: string | null }) {
     }
   }
 
-  const field = 'br-motion-field mt-2 w-full rounded-xl border border-line bg-bg p-3 text-sm text-ink';
+  const field = 'br-motion-field br-field br-questionnaire-field mt-2 bg-bg';
   return (
     <div className="relative isolate flex min-h-screen flex-col overflow-hidden">
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
@@ -121,7 +144,7 @@ export function QuestionnairePage({ token }: { token: string | null }) {
         {view === 'unavailable' ? <QuestionnaireUnavailable /> : view === 'received' ? (
           <section role="status" className="br-motion-enter rounded-card border border-line bg-surface p-8 text-center shadow-card">
             <h1 className="font-display text-3xl text-sidebar">Answers received</h1>
-            <p className="mt-3 text-ink-muted">Thank you. Your freelancer will review the answers before finalizing the scope.</p>
+            <p className="mt-3 text-ink-muted">Thank you. Your freelancer will review your answers and decide whether any project details need updating.</p>
           </section>
         ) : <>
           <QuestionnaireIntro title={form?.displayTitle ?? null} questionCount={form?.questions.length ?? null} loading={view === 'loading'} />
@@ -131,20 +154,21 @@ export function QuestionnairePage({ token }: { token: string | null }) {
               <QuestionnaireError onRetry={() => void load()} retrying={busy} retryIn={wait} />
             ) : form && (
               <form onSubmit={submit} className="br-motion-stagger space-y-4">
+                <p className="text-sm text-ink-muted">Please answer each question before sending your responses.</p>
                 {form.questions.map((q, i) => {
                   const value = draft[q.id] ?? {};
                   const option = q.options.find(o => o.id === value.optionId);
-                  return <fieldset key={q.id} disabled={busy || uncertain} className="rounded-card border border-line bg-surface p-5 shadow-card">
-                    <legend className="px-2 text-base font-semibold text-sidebar">{i + 1}. {q.wording}</legend>
+                  return <fieldset key={q.id} disabled={busy || uncertain} className="min-w-0 rounded-card border border-line bg-surface p-5 shadow-card">
+                    <legend className="max-w-full break-words px-2 text-base font-semibold text-sidebar">{i + 1}. {q.wording} <span className="text-xs font-medium text-ink-muted">(Required)</span></legend>
                     {q.kind === 'choice' && q.options.map(o => (
-                      <label key={o.id} className="br-motion-option my-2 flex items-start gap-3 rounded-xl border border-line p-3 text-sm text-ink">
-                        <input type="radio" name={q.id} checked={value.optionId === o.id} onChange={() => setDraft(d => ({ ...d, [q.id]: { optionId: o.id } }))} />
+                      <label key={o.id} className="br-motion-option my-2 flex min-h-11 items-start gap-3 rounded-xl border border-line p-3 text-sm text-ink">
+                        <input className="mt-0.5 size-5 shrink-0" type="radio" name={q.id} required checked={value.optionId === o.id} onChange={() => setDraft(d => ({ ...d, [q.id]: { optionId: o.id } }))} />
                         {o.label}
                       </label>
                     ))}
                     {(q.kind === 'text' || option?.requiresText) && <label className="block text-sm text-ink">
                       {q.kind === 'text' ? 'Your answer' : 'Please specify'}
-                      <textarea rows={3} maxLength={LIMITS.answer} className={field} value={value.text ?? ''} onChange={e => setDraft(d => ({ ...d, [q.id]: { ...d[q.id], text: e.target.value } }))} />
+                      <textarea rows={3} required maxLength={LIMITS.answer} className={`${field} min-h-24`} value={value.text ?? ''} onChange={e => setDraft(d => ({ ...d, [q.id]: { ...d[q.id], text: e.target.value } }))} />
                     </label>}
                   </fieldset>;
                 })}

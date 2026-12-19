@@ -4,7 +4,7 @@ import { LIMITS } from '@/lib/contracts/protocol';
 import type { Project } from '@/hooks/useProject';
 import { button } from '../SourcesTab';
 import { Modal } from './Modal';
-import { OWNER, subtle, type Item } from './model';
+import { normalizeQuestionSelection, OWNER, subtle, toggleQuestionSelection, type Item } from './model';
 
 export function PrepareQuestionnaireDialog({ project, items, selected, onSelect, onPublish, onClose }: {
   project: Project; items: Item[]; selected: string[]; onSelect: (ids: string[]) => void;
@@ -13,25 +13,26 @@ export function PrepareQuestionnaireDialog({ project, items, selected, onSelect,
   const { job, canWrite, busy } = project;
   const [step, setStep] = useState<'select' | 'preview'>('select');
   const [opened, setOpened] = useState(() => job?.scopeRevision ?? -1);
-  const live = selected.filter((id) => items.some((i) => i.test.id === id));
+  const eligibleIds = items.map((item) => item.test.id);
+  const live = normalizeQuestionSelection(selected, eligibleIds);
   const dropped = selected.length - live.length;
   const chosen = items.filter((i) => live.includes(i.test.id)); // server order
   const moved = !!job && job.scopeRevision !== opened;
   const blocked = !job || job.questionnaires.some((q) => q.status !== 'revoked');
   const full = live.length >= LIMITS.questions;
-  const toggle = (id: string) => onSelect(live.includes(id) ? live.filter((x) => x !== id) : full ? live : [...live, id]);
+  const toggle = (id: string) => onSelect(toggleQuestionSelection(live, id, eligibleIds));
   const canPublish = canWrite && !busy && !moved && !blocked && chosen.length >= 1 && chosen.length <= LIMITS.questions;
   const wording = (i: Item) => i.test.clientQuestion ?? i.question?.wording ?? i.test.question;
 
   return <Modal title={step === 'select' ? 'Prepare questionnaire' : 'Preview questionnaire'} onClose={onClose}>
-    {project.message && <p role="alert" className="mt-2 text-sm text-red-700">{project.message}</p>}
-    {moved && <div role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">The project changed while this was open (scope revision {opened} to {job?.scopeRevision}). Check the selection again before publishing.
+    {project.message && <p role="alert" className="mt-2 text-sm text-status-error">{project.message}</p>}
+    {moved && <div role="alert" className="mt-3 rounded-xl border border-status-warning-border bg-status-warning-surface p-3 text-sm text-status-warning">The project changed while this was open (scope revision {opened} to {job?.scopeRevision}). Check the selection again before publishing.
       <button type="button" onClick={() => setOpened(job?.scopeRevision ?? -1)} className="mt-1 block min-h-11 font-semibold underline">I have reviewed the changes</button></div>}
-    {blocked && job && <p className="mt-3 text-sm text-amber-700">A questionnaire is already open. Revoke it before publishing another.</p>}
+    {blocked && job && <p className="mt-3 text-sm text-status-warning">A questionnaire is already open. Revoke it before publishing another.</p>}
     {step === 'select' ? <>
       <p className="mt-2 text-sm text-ink-muted">Choose 1 to {LIMITS.questions} questions. Only client-eligible decisions from the compiler are listed, in the server&apos;s order. Wording and options cannot be edited.</p>
       <p className="mt-2 text-sm font-semibold text-ink">{live.length} of {LIMITS.questions} selected</p>
-      {dropped > 0 && <p className="text-sm text-amber-700">{dropped} earlier selection{dropped > 1 ? 's are' : ' is'} no longer eligible and will not be sent.</p>}
+      {dropped > 0 && <p className="text-sm text-status-warning">{dropped} earlier selection{dropped > 1 ? 's are' : ' is'} no longer eligible and will not be sent.</p>}
       <ul className="mt-3 space-y-2">
         {items.map((i) => {
           const on = live.includes(i.test.id);
@@ -57,7 +58,7 @@ export function PrepareQuestionnaireDialog({ project, items, selected, onSelect,
         <p className="mt-1 break-words font-display text-xl text-primary-dark">{job?.title}</p>
         <ol className="mt-3 space-y-4">
           {chosen.map((i, n) => <li key={i.test.id}>
-            <p className="break-words text-sm font-semibold text-ink">{n + 1}. {wording(i)} <span className="text-xs font-normal text-red-700">(answer required)</span></p>
+            <p className="break-words text-sm font-semibold text-ink">{n + 1}. {wording(i)} <span className="text-xs font-normal text-status-error">(answer required)</span></p>
             {i.question?.kind === 'choice'
               ? <ul className="mt-2 space-y-1">{i.question.options.map((o) => <li key={o.id} className="flex items-center gap-2 text-sm text-ink"><input type="radio" disabled aria-label={o.label} />{o.label}{o.requiresText && <span className="text-xs text-ink-muted">(asks for details)</span>}</li>)}</ul>
               : <textarea disabled rows={2} aria-label="Answer field" className="mt-2 w-full rounded-xl border border-line bg-surface p-2 text-sm" />}

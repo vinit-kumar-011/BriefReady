@@ -100,8 +100,8 @@ export function HeroIllustration() {
             <CheckBadge />
             Source Verified
           </p>
-          <p className="mt-1.5 flex items-center gap-2 text-[13px] font-semibold text-emerald-600">
-            <span className="grid size-5 place-items-center rounded-md bg-emerald-100">
+          <p className="mt-1.5 flex items-center gap-2 text-[13px] font-semibold text-status-success">
+            <span className="grid size-5 place-items-center rounded-md bg-status-success-surface">
               <ArrowUp className="size-3" strokeWidth={3} aria-hidden="true" />
             </span>
             100%

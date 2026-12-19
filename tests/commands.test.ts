@@ -1,5 +1,5 @@
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
@@ -126,6 +126,7 @@ describe("BriefReady patch commands", () => {
         action: "reviewRequirement",
         expectedScopeRevision: job.scopeRevision,
         requirementId: existing.id,
+        amendment: true,
         title: "Online appointment booking",
         description: "Customers can book salon appointments online.",
         status: "confirmed",

@@ -2,8 +2,8 @@ import { Search } from 'lucide-react';
 import type { JobFilter } from '@/lib/dashboard/filters';
 
 const filters: { value: JobFilter; label: string }[] = [
-  {value:'all',label:'All projects'}, {value:'failed',label:'Failed'}, {value:'warning',label:'Warning'},
-  {value:'compiled',label:'Compiled'}, {value:'review',label:'Pending responses'},
+  {value:'all',label:'All projects'}, {value:'failed',label:'Needs attention'}, {value:'warning',label:'Review recommended'},
+  {value:'compiled',label:'Scope checks passed'}, {value:'review',label:'Pending responses'},
 ];
 export function JobsToolbar({query,onQueryChange,shown,total,refreshedAt,filter,onFilterChange}: {
   query:string; onQueryChange:(value:string)=>void; shown:number|null; total:number|null; refreshedAt:string|null;
