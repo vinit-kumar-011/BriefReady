@@ -4,6 +4,7 @@ import { FileText, ScanSearch, MessageSquare, ScrollText } from 'lucide-react';
 import type { Job } from '@/lib/contracts/schemas';
 import { VerdictBadge } from '@/components/dashboard/VerdictBadge';
 import { ActivityTimeline } from './ActivityTimeline';
+import { projectGuidance } from '@/lib/dashboard/project-guidance';
 
 export const card = 'rounded-card border border-line bg-surface p-5 shadow-card';
 const Title = ({ children }: { children: ReactNode }) => <h2 className="mb-3 font-display text-xl text-primary-dark">{children}</h2>;
@@ -11,12 +12,8 @@ const Title = ({ children }: { children: ReactNode }) => <h2 className="mb-3 fon
 export function ProjectOverview({ job, loading, base }: { job: Job | null; loading: boolean; base: string }) {
   const compiled = job?.compiledAt ? job.compile : null;
   const waiting = job?.responses.filter((r) => r.reviewState === 'submitted').length;
-  const next = !job ? null
-    : waiting ? { tab: 'questions', text: 'Review the client response' }
-    : !job.state.sources.length ? { tab: 'sources', text: 'Add client requirements' }
-    : !compiled ? { tab: 'compile', text: 'Compile the scope' }
-    : compiled.verdict === 'compiled' ? { tab: 'brief', text: 'View the brief' }
-    : { tab: 'compile', text: 'Review the scope' };
+  const guidance = projectGuidance(job);
+  const next = guidance.tab && guidance.action ? { tab: guidance.tab, text: guidance.action } : null;
   const diagnostics = compiled ? [...compiled.blockers.map((d) => ({ ...d, kind: 'Blocker' })), ...compiled.warnings.map((d) => ({ ...d, kind: 'Warning' }))] : [];
   const unknown = loading ? 'Loading project…' : 'Project data is unavailable.';
   const stats: [string, number | undefined][] = [
@@ -38,7 +35,8 @@ export function ProjectOverview({ job, loading, base }: { job: Job | null; loadi
     <section className={`${card} bg-gradient-soft`}>
       <Title>Scope readiness</Title>
       {compiled ? <VerdictBadge verdict={compiled.verdict} /> : <p className="font-semibold text-ink">{job ? 'Not compiled yet' : '—'}</p>}
-      <p className="mt-3 text-sm text-ink-muted">{!job ? unknown : !compiled ? 'A verdict appears after the first compilation.' : `${compiled.blockers.length} blockers and ${compiled.warnings.length} warnings reported.`}</p>
+      <p className="mt-3 text-sm text-ink-muted">{guidance.why}</p>
+      <p className="mt-2 text-sm text-ink-muted">{!job ? unknown : !compiled ? 'A verdict appears after the first compilation.' : `${compiled.blockers.length} blockers and ${compiled.warnings.length} warnings reported.`}</p>
       {diagnostics[0] && <p className="mt-2 break-words text-sm text-ink">{diagnostics[0].message}</p>}
       {next && <Link href={`${base}?tab=${next.tab}`} className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-dark">{next.text}</Link>}
     </section>
