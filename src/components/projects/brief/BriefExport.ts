@@ -26,13 +26,13 @@ export function utcStamp(ts: string | null | undefined): string {
 }
 
 export function verdictLabel(v: Job['compile']['verdict']): string {
-  return v === 'failed' ? 'Failed' : v === 'warning' ? 'Warning' : 'Compiled';
+  return v === 'failed' ? 'Scope needs attention' : v === 'warning' ? 'Review recommended' : 'Scope checks passed';
 }
 
 export function draftNotice(v: Job['compile']['verdict']): string {
-  return v === 'compiled'
-    ? 'Configured scope checks have passed. This does not mean every possible requirement has been discovered, and it is not a legal agreement.'
-    : 'DRAFT: unresolved decisions remain. Pending items are not agreed scope.';
+  if (v === 'compiled') return 'Configured scope checks have passed. This does not mean every possible requirement has been discovered, and it is not a legal agreement.';
+  if (v === 'warning') return 'Review recommended: blocking checks pass, but non-blocking uncertainty remains. Pending items are not agreed scope.';
+  return 'Scope needs attention: blocking issues remain. Review them before relying on this draft. Pending items are not agreed scope.';
 }
 
 export function sectionLines(job: Job, key: SectionKey): string[] {

@@ -55,9 +55,10 @@ export function CompilerTab({ project, base }: { project: Project; base: string 
     <section className={`${card} bg-gradient-soft`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-2xl text-primary-dark">Scope readiness gate</h2>
-        {result ? <VerdictBadge verdict={result.verdict} /> : <span className="text-sm font-semibold text-ink">{job ? 'Not analyzed yet' : '—'}</span>}
+        {result ? <VerdictBadge verdict={result.verdict} /> : <span className="text-sm font-semibold text-ink">{job ? job.state.sources.some((source) => source.speaker === 'client') ? 'Ready for scope analysis' : 'Nothing to analyze yet' : '—'}</span>}
       </div>
       <p className="mt-2 text-sm text-ink">Blockers: {result?.blockers.length ?? '—'}. Warnings: {result?.warnings.length ?? '—'}. Unreviewed requirements: {job?.state.requirements.filter((r) => !r.reviewed).length ?? '—'}. Computed: {job?.compiledAt ? formatAbsolute(job.compiledAt) : '—'}.</p>
+      {!result && <p className="mt-2 text-sm text-ink-muted">{job ? job.state.sources.length ? 'Analyze a client-attributed source to create the first scope result.' : 'Add source material before analyzing requirements.' : 'Project information is unavailable.'}</p>}
       <p className="text-xs text-ink-muted">Compiled means the configured checks passed, not that every requirement has been found.</p>
       <Link href={`${base}?tab=brief`} className="text-sm font-semibold text-primary underline">Open draft brief</Link>
       <button type="button" disabled={!canWrite} onClick={() => setAction({ type: 'propose' })} className="ml-4 min-h-11 text-sm font-semibold text-primary underline disabled:opacity-50">Propose requirement</button>
@@ -66,7 +67,19 @@ export function CompilerTab({ project, base }: { project: Project; base: string 
       <Evidence job={job} span={span} />
       <div className="min-w-0 space-y-5">
         <Panel title="Diagnostics" empty={none(result ? 'No blockers or warnings.' : 'Diagnostics appear after analysis.')}>
-          {result ? [...result.blockers, ...result.warnings].map((d, i) => <li key={d.id} className="text-sm text-ink"><strong className={i < result.blockers.length ? 'text-status-error' : 'text-status-warning'}>{i < result.blockers.length ? 'Blocker' : 'Warning'}: </strong>{d.message}{(d.testId || d.requirementId) && <button type="button" onClick={() => jump((d.testId ?? d.requirementId)!)} className="ml-2 font-semibold text-primary underline">Show</button>}</li>) : []}
+          {result ? [...result.blockers, ...result.warnings].map((d, i) => {
+            const requirement = d.requirementId ? job?.state.requirements.find((r) => r.id === d.requirementId) : undefined;
+            const test = d.testId ? job?.state.tests.find((t) => t.id === d.testId) : undefined;
+            const sourceId = requirement?.evidence[0]?.sourceId;
+            return <li key={d.id} className="rounded-xl border border-line p-3 text-sm text-ink">
+              <strong className={i < result.blockers.length ? 'text-status-error' : 'text-status-warning'}>{i < result.blockers.length ? 'Blocking issue' : 'Non-blocking warning'}: </strong>{d.message}
+              {requirement && <p className="mt-1 text-xs text-ink-muted">Affected requirement: {requirement.title}</p>}
+              {test && <p className="mt-1 text-xs text-ink-muted">Decision owner: {test.owner === 'freelancer' ? 'You (freelancer)' : test.owner === 'client' ? 'Client' : 'Client or you'}.</p>}
+              {(d.testId || d.requirementId) && <button type="button" onClick={() => jump((d.testId ?? d.requirementId)!)} className="mt-1 min-h-11 font-semibold text-primary underline">Review affected item</button>}
+              {sourceId && <Link href={`${base}?tab=sources&focus=${encodeURIComponent(sourceId)}`} className="ml-3 inline-flex min-h-11 items-center font-semibold text-primary underline">Open source evidence</Link>}
+              {d.testId && <Link href={`${base}?tab=questions`} className="ml-3 inline-flex min-h-11 items-center font-semibold text-primary underline">Clarification options</Link>}
+            </li>;
+          }) : []}
         </Panel>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter requirements">
           {[['all', 'All requirements'], ['confirmed', 'Confirmed'], ['unclear', 'Unclear'], ['missing', 'Missing decisions']].map(([key, label]) => <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`min-h-11 rounded-full border px-4 text-sm ${filter === key ? 'border-primary bg-lavenderSoft text-primary-dark' : 'border-line bg-surface text-ink-muted'}`}>{label}</button>)}

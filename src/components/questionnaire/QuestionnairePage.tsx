@@ -144,7 +144,7 @@ function QuestionnairePageForToken({ token }: { token: string | null }) {
         {view === 'unavailable' ? <QuestionnaireUnavailable /> : view === 'received' ? (
           <section role="status" className="br-motion-enter rounded-card border border-line bg-surface p-8 text-center shadow-card">
             <h1 className="font-display text-3xl text-sidebar">Answers received</h1>
-            <p className="mt-3 text-ink-muted">Thank you. Your freelancer will review the answers before finalizing the scope.</p>
+            <p className="mt-3 text-ink-muted">Thank you. Your freelancer will review your answers and decide whether any project details need updating.</p>
           </section>
         ) : <>
           <QuestionnaireIntro title={form?.displayTitle ?? null} questionCount={form?.questions.length ?? null} loading={view === 'loading'} />
@@ -154,6 +154,7 @@ function QuestionnairePageForToken({ token }: { token: string | null }) {
               <QuestionnaireError onRetry={() => void load()} retrying={busy} retryIn={wait} />
             ) : form && (
               <form onSubmit={submit} className="br-motion-stagger space-y-4">
+                <p className="text-sm text-ink-muted">Please answer each question before sending your responses.</p>
                 {form.questions.map((q, i) => {
                   const value = draft[q.id] ?? {};
                   const option = q.options.find(o => o.id === value.optionId);
@@ -161,13 +162,13 @@ function QuestionnairePageForToken({ token }: { token: string | null }) {
                     <legend className="px-2 text-base font-semibold text-sidebar">{i + 1}. {q.wording}</legend>
                     {q.kind === 'choice' && q.options.map(o => (
                       <label key={o.id} className="br-motion-option my-2 flex items-start gap-3 rounded-xl border border-line p-3 text-sm text-ink">
-                        <input type="radio" name={q.id} checked={value.optionId === o.id} onChange={() => setDraft(d => ({ ...d, [q.id]: { optionId: o.id } }))} />
+                        <input type="radio" name={q.id} required checked={value.optionId === o.id} onChange={() => setDraft(d => ({ ...d, [q.id]: { optionId: o.id } }))} />
                         {o.label}
                       </label>
                     ))}
                     {(q.kind === 'text' || option?.requiresText) && <label className="block text-sm text-ink">
                       {q.kind === 'text' ? 'Your answer' : 'Please specify'}
-                      <textarea rows={3} maxLength={LIMITS.answer} className={field} value={value.text ?? ''} onChange={e => setDraft(d => ({ ...d, [q.id]: { ...d[q.id], text: e.target.value } }))} />
+                      <textarea rows={3} required maxLength={LIMITS.answer} className={field} value={value.text ?? ''} onChange={e => setDraft(d => ({ ...d, [q.id]: { ...d[q.id], text: e.target.value } }))} />
                     </label>}
                   </fieldset>;
                 })}

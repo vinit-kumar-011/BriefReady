@@ -55,7 +55,7 @@ export function SourcesTab({ project, base, focus }: { project: Project; base: s
           <span className="block text-xs text-ink-muted">{formatAbsolute(s.createdAt)}</span>
         </button></li>)}
       </ul>
-      {!job?.state.sources.length && <p className="text-sm text-ink-muted">{job ? 'No sources saved yet.' : 'Sources unavailable.'}</p>}
+      {!job?.state.sources.length && <p className="text-sm text-ink-muted">{job ? 'Start with your client’s requirements. Paste a conversation or upload screenshots to begin; source material is the evidence used to review scope.' : 'Sources are unavailable until the project loads.'}</p>}
       <button type="button" className={`${button} mt-4`} disabled={!canWrite} onClick={() => dialog.current?.showModal()}>Add clarification</button>
     </section>
 
@@ -65,7 +65,8 @@ export function SourcesTab({ project, base, focus }: { project: Project; base: s
         <p className="mt-1 text-sm text-ink-muted">Remove passwords and personal details you don’t need. The text is saved first, then analyzed for you to verify.</p>
         <textarea id="original" rows={10} maxLength={LIMITS.source} value={text} onChange={(e) => setText(e.target.value)} className={field} />
         <p className="text-xs text-ink-muted">{text.length} / {LIMITS.source}</p>
-        <button type="button" className={`${button} mt-2`} disabled={!canWrite || !text.trim()} onClick={() => analyze({ text })}>{busy ? 'Analyzing requirements…' : 'Analyze requirements'}</button>
+        <button type="button" aria-describedby="analyze-requirements-help" className={`${button} mt-2`} disabled={!canWrite || !text.trim()} onClick={() => analyze({ text })}>{busy ? 'Analyzing requirements…' : 'Analyze requirements'}</button>
+        <p id="analyze-requirements-help" className="mt-1 text-xs text-ink-muted">Save text first; analysis is available when you can write and have entered source material.</p>
       </div>}
       <h2 className="font-display text-xl text-primary-dark">Original text</h2>
       {source ? <>

@@ -184,8 +184,8 @@ export function QuestionsTab({ project, base }: { project: Project; base: string
       <div className="min-w-0 space-y-5">
         <Section title="Clarification questions" icon={<ListChecks aria-hidden className="h-5 w-5" />}>
           {items.length ? <ul className="space-y-3">{items.map((i) => { const r = i.state === 'submitted' ? responseFor(i.test.id) : undefined; return <QuestionCard key={i.test.id} item={i} base={base} onReview={r ? () => setReviewing(r.id) : null} />; })}</ul>
-            : <p className="text-sm text-ink-muted">{none(job?.compiledAt ? 'No open decisions. Nothing needs clarifying right now.' : 'Questions appear after the scope is analyzed in Compile.')}</p>}
-          {job && !job.compiledAt && <Link href={`${base}?tab=compile`} className={`${subtle} inline-flex items-center gap-1`}><ScanSearch aria-hidden className="h-4 w-4" />Go to Compile</Link>}
+            : <p className="text-sm text-ink-muted">{none(job?.compiledAt ? 'No unresolved clarification questions are available right now.' : 'No clarification questions yet. Analyze a client-attributed source to discover which decisions need client input.')}</p>}
+          {job && !job.compiledAt && <Link href={`${base}?tab=${job.state.sources.some((source) => source.speaker === 'client') ? 'compile' : 'sources'}`} className={`${subtle} inline-flex items-center gap-1`}>{job.state.sources.some((source) => source.speaker === 'client') ? <><ScanSearch aria-hidden className="h-4 w-4" />Go to Compile</> : <><ScanSearch aria-hidden className="h-4 w-4" />Add a client-attributed source</>}</Link>}
         </Section>
 
         <Section title="Questionnaire preparation" icon={<Send aria-hidden className="h-5 w-5" />}>

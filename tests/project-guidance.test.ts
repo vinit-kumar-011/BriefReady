@@ -1,32 +1,47 @@
 import { describe, expect, it } from 'vitest';
-import type { Job } from '@/lib/contracts/schemas';
 import { projectGuidance } from '@/lib/dashboard/project-guidance';
-
-function job(overrides: Record<string, unknown> = {}) {
-  return {
-    compiledAt: null,
-    compile: { verdict: 'failed' },
-    state: { sources: [] },
-    responses: [],
-    ...overrides,
-  } as unknown as Job;
+type GuidanceInput = NonNullable<Parameters<typeof projectGuidance>[0]>;
+const diagnostic = { id: 'd', code: 'UNRESOLVED_TEST' as const, message: 'Review this decision.', requirementId: null, testId: null };
+function job(overrides: Partial<GuidanceInput> = {}): GuidanceInput {
+  return { scopeRevision: 1, compiledAt: null, compile: { verdict: 'failed', blockers: [], warnings: [] }, state: { sources: [], tests: [], requirements: [], unsupported: [] }, responses: [], questionnaires: [], effectiveTestStates: {}, ...overrides };
 }
+const compiled = (overrides: Partial<GuidanceInput> = {}) => job({ compiledAt: '2026-01-01T00:00:00Z', state: { sources: [{ speaker: 'client' }], tests: [], requirements: [], unsupported: [] }, compile: { verdict: 'compiled', blockers: [], warnings: [] }, ...overrides });
 
 describe('projectGuidance', () => {
-  it('does not describe unavailable project data as empty', () => {
-    expect(projectGuidance(null)).toEqual({ tab: null, action: null, why: 'Project details are not available yet.' });
+  it('does not classify unavailable project data as empty', () => {
+    expect(projectGuidance(null).state).toBe('unavailable');
+    expect(projectGuidance(job(), { unavailable: true }).tab).toBeNull();
   });
-  it('directs response review before other work', () => {
-    expect(projectGuidance(job({ responses: [{ reviewState: 'submitted' }], state: { sources: [{}] } })).tab).toBe('questions');
+  it('prioritizes an already submitted response', () => {
+    expect(projectGuidance(job({ responses: [{ reviewState: 'submitted' }], state: { sources: [{ speaker: 'client' }], tests: [], requirements: [], unsupported: [] } })).state).toBe('response');
   });
-  it('offers capture when loaded state has no sources', () => {
-    expect(projectGuidance(job()).tab).toBe('sources');
+  it('separates missing sources from saved but uncompiled source material', () => {
+    expect(projectGuidance(job()).state).toBe('sources');
+    expect(projectGuidance(job({ state: { sources: [{ speaker: 'client' }], tests: [], requirements: [], unsupported: [] } })).state).toBe('uncompiled');
   });
-  it('sends uncompiled and non-passing scopes to review', () => {
-    expect(projectGuidance(job({ state: { sources: [{}] } })).tab).toBe('compile');
-    expect(projectGuidance(job({ compiledAt: '2026-01-01T00:00:00Z', state: { sources: [{}] } })).tab).toBe('compile');
+  it('does not analyze sources lacking client attribution', () => {
+    expect(projectGuidance(job({ state: { sources: [{ speaker: 'unknown' }], tests: [], requirements: [], unsupported: [] } })).state).toBe('sources-unattributed');
   });
-  it('keeps human review explicit after checks pass', () => {
-    expect(projectGuidance(job({ compiledAt: '2026-01-01T00:00:00Z', compile: { verdict: 'compiled' }, state: { sources: [{}] } }))).toMatchObject({ tab: 'brief', action: 'View the brief', why: expect.stringContaining('human review') });
+  it('differentiates blocking issues, warnings and clean compiled scope', () => {
+    expect(projectGuidance(compiled({ compile: { verdict: 'failed', blockers: [diagnostic], warnings: [] } })).state).toBe('blocking');
+    expect(projectGuidance(compiled({ compile: { verdict: 'warning', blockers: [], warnings: [diagnostic] } })).state).toBe('warning');
+    expect(projectGuidance(compiled()).state).toBe('ready');
+  });
+  it('routes unresolved active blockers and active questionnaire without republishing', () => {
+    const blocked = { sources: [{ speaker: 'client' as const }], tests: [{ id: 't', active: true, blocking: true, state: 'unresolved' as const }], requirements: [], unsupported: [] };
+    expect(projectGuidance(compiled({ state: blocked })).state).toBe('blocking');
+    expect(projectGuidance(compiled({ questionnaires: [{ status: 'active', scopeRevision: 1 }] })).why).toContain('does not need to be republished');
+    expect(projectGuidance(compiled({ questionnaires: [{ status: 'active', scopeRevision: 0 }] })).state).toBe('questionnaire-stale');
+  });
+  it('routes conflicting scope to recovery before ordinary blockers', () => {
+    expect(projectGuidance(compiled({ compile: { verdict: 'failed', blockers: [{ ...diagnostic, code: 'CONFLICT' }], warnings: [] } })).state).toBe('conflict');
+  });
+  it('routes unreviewed requirements and assumptions to human review', () => {
+    expect(projectGuidance(compiled({ state: { sources: [{ speaker: 'client' }], tests: [], requirements: [{ reviewed: false, conflict: false }], unsupported: [] } })).state).toBe('human-review');
+  });
+  it('prefers busy and stale recovery over otherwise actionable work', () => {
+    expect(projectGuidance(compiled(), { busy: true }).state).toBe('busy');
+    expect(projectGuidance(compiled(), { stale: true }).state).toBe('stale');
+    expect(projectGuidance(compiled(), { stale: true }).action).toBeNull();
   });
 });

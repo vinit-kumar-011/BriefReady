@@ -11,6 +11,7 @@ export function VerdictBadge({ verdict }: { verdict: Verdict }) {
   return (
     <span
       title={meta.description}
+      aria-label={`${meta.label}. ${meta.description}`}
       className={cn(
         'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset',
         meta.badge,

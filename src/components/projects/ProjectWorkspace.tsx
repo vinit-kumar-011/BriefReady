@@ -160,7 +160,7 @@ export function ProjectWorkspace() {
       {active.key === "compile" ? (
         <CompilerTab key={id} project={project} base={base} />
       ) : active.key === "overview" ? (
-        <ProjectOverview job={job} loading={phase === "loading"} base={base} />
+        <ProjectOverview job={job} loading={phase === "loading"} base={base} stale={stale} busy={busy} />
       ) : null}
     </div>
   );

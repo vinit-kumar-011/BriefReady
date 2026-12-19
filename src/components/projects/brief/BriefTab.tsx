@@ -118,7 +118,7 @@ export function BriefTab({ project, base, active = true }: { project: Project; b
                 {stale && <strong className="text-status-warning"> &middot; Stale snapshot{loadedAt ? `, loaded ${utcStamp(loadedAt)}` : ''}</strong>}
               </p>
               <p className="mt-4 rounded-xl border border-line bg-lavenderSoft/40 px-4 py-3 text-sm text-ink">
-                {job ? draftNotice(job.compile.verdict) : phase === 'loading' ? 'Loading the brief...' : 'The brief is unavailable until the project loads. Nothing has been invented in its place.'}
+                {job ? job.compiledAt ? draftNotice(job.compile.verdict) : <>Your project brief isn&apos;t ready yet. Add client source material in <Link prefetch={false} className="font-semibold text-primary underline" href={href('sources')}>Sources</Link>, then analyze it before reviewing the draft.</> : phase === 'loading' ? 'Loading the brief...' : 'The brief is unavailable until the project loads. Nothing has been invented in its place.'}
               </p>
               {job && (job.compile.blockers.length > 0 || job.compile.warnings.length > 0) && (
                 <ul className="mt-4 space-y-1 text-sm">

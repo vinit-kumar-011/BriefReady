@@ -26,7 +26,7 @@ function RequirementCard({ value, label, tone = 'neutral' }: { value: Requiremen
   const color = tone === 'added' ? 'border-status-success-border bg-status-success-surface' : tone === 'modified' ? 'border-status-warning-border bg-status-warning-surface' : tone === 'removed' ? 'border-status-error-border bg-status-error-surface' : 'border-line bg-surface';
   return <div className={`min-w-0 rounded-xl border p-3 ${color}`}>
     <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{label}</p>
-    {value ? <><h4 className="mt-1 break-words font-semibold text-ink">{value.title}</h4><p className="mt-1 whitespace-pre-wrap break-words text-sm text-ink">{value.description}</p><p className="mt-2 text-xs text-ink-muted">{value.category}{value.featureKey ? ` · ${value.featureKey}` : ''} · {value.disposition} · {value.status}{value.conflict ? ' · conflict' : ''}{value.boundaryFlags.length ? ` · ${value.boundaryFlags.join(', ')}` : ''}</p></> : <p className="mt-1 text-sm text-ink-muted">Not present</p>}
+    {value ? <><h4 className="mt-1 break-words font-semibold text-ink">{value.title}</h4><p className="mt-1 whitespace-pre-wrap break-words text-sm text-ink">{value.description}</p><details className="mt-2 text-xs text-ink-muted"><summary className="min-h-11 cursor-pointer font-semibold text-primary">Requirement details</summary><p className="mt-1">{value.category}{value.featureKey ? ` · ${value.featureKey}` : ''} · {value.disposition} · {value.status}{value.conflict ? ' · conflict' : ''}{value.boundaryFlags.length ? ` · ${value.boundaryFlags.join(', ')}` : ''}</p></details></> : <p className="mt-1 text-sm text-ink-muted">Not present</p>}
   </div>;
 }
 

@@ -34,10 +34,10 @@ export function QuestionnaireIntro({ title, questionCount, loading }: Questionna
         id="intro-heading"
         className="font-display text-4xl leading-[1.1] text-sidebar sm:text-5xl"
       >
-        A little clarity goes a long way.
+        A few questions about your project
       </h1>
       <p className="mt-4 max-w-xl text-base leading-relaxed text-ink-muted">
-        Help your freelancer understand exactly what you need by answering a few quick questions.
+        Your answers will help clarify the project requirements before the next brief is prepared. Your freelancer will review your responses; sending them does not automatically approve or finalize scope.
       </p>
 
       <div className="mt-8 rounded-card border border-line bg-surface p-5 shadow-card sm:p-6">

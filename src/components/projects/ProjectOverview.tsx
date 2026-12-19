@@ -9,10 +9,10 @@ import { projectGuidance } from '@/lib/dashboard/project-guidance';
 export const card = 'rounded-card border border-line bg-surface p-5 shadow-card';
 const Title = ({ children }: { children: ReactNode }) => <h2 className="mb-3 font-display text-xl text-primary-dark">{children}</h2>;
 
-export function ProjectOverview({ job, loading, base }: { job: Job | null; loading: boolean; base: string }) {
+export function ProjectOverview({ job, loading, base, stale = false, busy = false }: { job: Job | null; loading: boolean; base: string; stale?: boolean; busy?: boolean }) {
   const compiled = job?.compiledAt ? job.compile : null;
   const waiting = job?.responses.filter((r) => r.reviewState === 'submitted').length;
-  const guidance = projectGuidance(job);
+  const guidance = projectGuidance(job, { stale, busy });
   const next = guidance.tab && guidance.action ? { tab: guidance.tab, text: guidance.action } : null;
   const diagnostics = compiled ? [...compiled.blockers.map((d) => ({ ...d, kind: 'Blocker' })), ...compiled.warnings.map((d) => ({ ...d, kind: 'Warning' }))] : [];
   const unknown = loading ? 'Loading project…' : 'Project data is unavailable.';
@@ -58,7 +58,7 @@ export function ProjectOverview({ job, loading, base }: { job: Job | null; loadi
             return <li key={d.id} className="rounded-xl border border-line p-3">
               <p className={`text-xs font-semibold ${d.kind === 'Blocker' ? 'text-status-error' : 'text-status-warning'}`}>{d.kind}{answered && ', answer submitted'}</p>
               <p className="break-words text-sm text-ink">{d.message}</p>
-              <Link href={`${base}?tab=${answered ? 'questions' : 'compile'}`} className="text-sm font-semibold text-primary hover:underline">{answered ? 'Review answer' : 'Open in Compile'}</Link>
+              <Link href={answered ? `${base}?tab=questions` : `${base}?tab=compile${d.requirementId ? `&focus=${encodeURIComponent(d.requirementId)}` : d.testId ? `&focus=${encodeURIComponent(d.testId)}` : ''}`} className="text-sm font-semibold text-primary hover:underline">{answered ? 'Review answer' : 'Review affected item in Compile'}</Link>
             </li>;
           })}
         </ul> : <p className="text-sm text-ink-muted">{!job ? unknown : compiled ? 'No blockers or warnings.' : 'Decisions will appear after compilation.'}</p>}
