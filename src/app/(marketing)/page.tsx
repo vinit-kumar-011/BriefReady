@@ -10,9 +10,9 @@ import { PageDecor } from "@/components/marketing/PageDecor";
 import { Workflow } from "@/components/marketing/Workflow";
 
 export const metadata: Metadata = {
-  title: "BriefReady — From vague requests to project-ready briefs",
+  title: "BriefReady — A scope compiler for freelancers",
   description:
-    "BriefReady helps you capture, verify and structure client requests with AI-powered clarity.",
+    "Turn client conversations into source-linked requirements, resolve open decisions and compare scope changes in a structured project brief.",
 };
 
 export default function HomePage() {

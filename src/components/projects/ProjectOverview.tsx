@@ -58,7 +58,7 @@ export function ProjectOverview({ job, loading, base }: { job: Job | null; loadi
           {diagnostics.map((d) => {
             const answered = d.testId ? job?.effectiveTestStates[d.testId] === 'submitted' : false;
             return <li key={d.id} className="rounded-xl border border-line p-3">
-              <p className={`text-xs font-semibold ${d.kind === 'Blocker' ? 'text-red-700' : 'text-amber-700'}`}>{d.kind}{answered && ', answer submitted'}</p>
+              <p className={`text-xs font-semibold ${d.kind === 'Blocker' ? 'text-status-error' : 'text-status-warning'}`}>{d.kind}{answered && ', answer submitted'}</p>
               <p className="break-words text-sm text-ink">{d.message}</p>
               <Link href={`${base}?tab=${answered ? 'questions' : 'compile'}`} className="text-sm font-semibold text-primary hover:underline">{answered ? 'Review answer' : 'Open in Compile'}</Link>
             </li>;

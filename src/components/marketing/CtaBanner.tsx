@@ -19,10 +19,10 @@ export function CtaBanner() {
             id="cta-heading"
             className="font-serif text-2xl font-normal leading-tight text-white sm:text-3xl"
           >
-            Ready to bring clarity to your workflow?
+            Start your next project with a clearer scope.
           </h2>
           <p className="mt-2 text-sm text-white/75">
-            Start using BriefReady today — and let your briefs work for you.
+            Capture the request, review the decisions, and keep a record of how scope changes.
           </p>
         </div>
 
@@ -30,7 +30,7 @@ export function CtaBanner() {
           href="/login"
           className="br-motion-button relative inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-white px-8 text-sm font-medium text-violet-deep shadow-[0_0_30px_4px_rgba(255,255,255,0.35)] transition hover:bg-violet-soft focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
         >
-          Get Started Free
+          Create your first project
           <ArrowRight className="size-3.5" aria-hidden="true" />
         </Link>
       </div>

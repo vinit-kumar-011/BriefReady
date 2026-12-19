@@ -10,7 +10,7 @@ import { AppButton } from '@/components/ui/app-button';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { browserAuth } from '@/lib/supabase/browser';
 
-const field = 'br-motion-field mt-2 w-full rounded-xl border border-line bg-bg/80 px-4 py-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-accent';
+const field = 'br-motion-field br-field mt-2 bg-bg/80 placeholder:text-ink-muted/70';
 function PasswordField({ id, label, value, onChange, signup, confirm = false }: {
   id: string; label: string; value: string; onChange: (value: string) => void; signup: boolean; confirm?: boolean;
 }) {

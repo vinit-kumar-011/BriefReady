@@ -8,7 +8,7 @@ import { card } from './ProjectOverview';
 import { ConversationImport } from './ConversationImport';
 
 export const button = 'min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50';
-const field = 'mt-2 w-full rounded-xl border border-line bg-surface p-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary';
+const field = 'br-field mt-2 focus:outline-none focus:ring-2 focus:ring-focus-ring';
 
 export function SourcesTab({ project, base, focus }: { project: Project; base: string; focus?: string | null }) {
   const { job, canWrite, busy, wait, mutate } = project;
@@ -75,13 +75,13 @@ export function SourcesTab({ project, base, focus }: { project: Project; base: s
       </> : <p className="mt-3 text-sm text-ink-muted">{job ? 'Saved text will appear here.' : '—'}</p>}
       {source && <p className="mt-2 text-xs text-ink-muted">Selected speaker: {source.speaker}. Only an explicitly selected client-attributed source can be compiled.</p>}
       <button type="button" className={`${button} mt-2`} disabled={!canWrite || !compileSource} onClick={() => compileSource && analyze({ sourceId: compileSource.id })}>Compile selected client source</button>
-      {wait > 0 && <p className="mt-2 text-sm text-amber-700">Try again in {wait}s.</p>}
+      {wait > 0 && <p className="mt-2 text-sm text-status-warning">Try again in {wait}s.</p>}
     </section>
     <ConversationImport project={project} />
 
     <dialog ref={dialog} aria-labelledby="clarify-title" className="m-auto w-[min(92vw,32rem)] rounded-card bg-surface p-5 shadow-pop backdrop:bg-black/50">
       <h2 id="clarify-title" className="font-display text-xl text-primary-dark">Add clarification</h2>
-      {project.message && <p role="alert" className="mt-2 text-sm text-red-700">{project.message}</p>}
+      {project.message && <p role="alert" className="mt-2 text-sm text-status-error">{project.message}</p>}
       <textarea aria-label="Clarification text" rows={6} maxLength={LIMITS.source} value={note} onChange={(e) => setNote(e.target.value)} className={field} />
       <p className="text-xs text-ink-muted">{note.length} / {LIMITS.source}</p>
       <label className="mt-3 block text-sm text-ink">Who said this?

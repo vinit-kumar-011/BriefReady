@@ -23,7 +23,7 @@ function Evidence({ job, span }: { job: Job | null; span: Span | null }) {
   return <aside className={`${card} min-w-0 lg:sticky lg:top-4`}>
     <h2 className="font-display text-xl text-primary-dark">Source evidence</h2>
     {span?.mode && <p className="text-xs text-ink-muted">Match mode: {span.mode}</p>}
-    {span && !valid && <p role="alert" className="mt-2 text-sm text-red-700">This quotation does not match the saved text at its stated position.</p>}
+    {span && !valid && <p role="alert" className="mt-2 text-sm text-status-error">This quotation does not match the saved text at its stated position.</p>}
     {source ? <pre className="mt-3 max-h-[40vh] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-bg p-4 font-sans text-sm text-ink lg:max-h-[70vh]">
       {valid && span ? <>{source.text.slice(0, span.start)}<mark ref={mark} className="rounded bg-accent">{span.quote}</mark>{source.text.slice(span.end)}</> : source.text}
     </pre> : <p className="mt-3 text-sm text-ink-muted">{job ? 'No source saved yet.' : '—'}</p>}
@@ -66,7 +66,7 @@ export function CompilerTab({ project, base }: { project: Project; base: string 
       <Evidence job={job} span={span} />
       <div className="min-w-0 space-y-5">
         <Panel title="Diagnostics" empty={none(result ? 'No blockers or warnings.' : 'Diagnostics appear after analysis.')}>
-          {result ? [...result.blockers, ...result.warnings].map((d, i) => <li key={d.id} className="text-sm text-ink"><strong className={i < result.blockers.length ? 'text-red-700' : 'text-amber-700'}>{i < result.blockers.length ? 'Blocker' : 'Warning'}: </strong>{d.message}{(d.testId || d.requirementId) && <button type="button" onClick={() => jump((d.testId ?? d.requirementId)!)} className="ml-2 font-semibold text-primary underline">Show</button>}</li>) : []}
+          {result ? [...result.blockers, ...result.warnings].map((d, i) => <li key={d.id} className="text-sm text-ink"><strong className={i < result.blockers.length ? 'text-status-error' : 'text-status-warning'}>{i < result.blockers.length ? 'Blocker' : 'Warning'}: </strong>{d.message}{(d.testId || d.requirementId) && <button type="button" onClick={() => jump((d.testId ?? d.requirementId)!)} className="ml-2 font-semibold text-primary underline">Show</button>}</li>) : []}
         </Panel>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter requirements">
           {[['all', 'All requirements'], ['confirmed', 'Confirmed'], ['unclear', 'Unclear'], ['missing', 'Missing decisions']].map(([key, label]) => <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`min-h-11 rounded-full border px-4 text-sm ${filter === key ? 'border-primary bg-lavenderSoft text-primary-dark' : 'border-line bg-surface text-ink-muted'}`}>{label}</button>)}

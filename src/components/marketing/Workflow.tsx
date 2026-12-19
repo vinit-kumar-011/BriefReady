@@ -1,63 +1,41 @@
-import { Camera, Check, FileText, MessageSquare, ShieldCheck, Sparkles } from "lucide-react";
+import { Camera, Check, FileText, GitCompareArrows, ListChecks, MessageSquare } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { SectionPill } from "./SectionPill";
 
-type Step = { title: string; text: string; icon: LucideIcon; active?: boolean };
+type Step = { title: string; text: string; icon: LucideIcon };
 
 const steps: Step[] = [
-  { title: "1. Capture", text: "Upload or paste the client request.", icon: Camera },
-  { title: "2. Parse", text: "Extract key requirements.", icon: Sparkles },
-  { title: "3. Test", text: "Verify and cross-check details.", icon: ShieldCheck },
-  { title: "4. Clarify", text: "Identify doubts & missing info.", icon: MessageSquare },
-  { title: "5. Verify", text: "Get client confirmation.", icon: Check, active: true },
-  { title: "6. Compile", text: "Download your project-ready brief.", icon: FileText },
+  { title: "1. Capture", text: "Paste client messages or add a conversation screenshot.", icon: Camera },
+  { title: "2. Review", text: "Edit the transcript and trace requirements to their source.", icon: Check },
+  { title: "3. Compile", text: "Run structured checks against reviewed requirements.", icon: ListChecks },
+  { title: "4. Clarify", text: "Prepare focused questions for decisions still open.", icon: MessageSquare },
+  { title: "5. Create the brief", text: "Review the saved scope and shareable project brief.", icon: FileText },
+  { title: "6. Compare scope", text: "Save a working baseline and inspect later changes.", icon: GitCompareArrows },
 ];
 
 export function Workflow() {
   return (
-    <section
-      id="workflow"
-      aria-labelledby="workflow-heading"
-      className="scroll-mt-8 px-5 py-20 sm:px-8"
-    >
+    <section id="workflow" aria-labelledby="workflow-heading" className="scroll-mt-8 px-5 py-20 sm:px-8">
       <div className="mx-auto max-w-[1100px] text-center">
-        <SectionPill>Our Workflow.</SectionPill>
-
-        <h2
-          id="workflow-heading"
-          className="mt-6 font-serif text-4xl font-normal leading-tight tracking-tight text-ink sm:text-5xl"
-        >
-          A simple <em className="italic text-violet-brand">6-step</em> flow.
+        <SectionPill>How it works</SectionPill>
+        <h2 id="workflow-heading" className="mt-6 font-serif text-4xl font-normal leading-tight tracking-tight text-ink sm:text-5xl">
+          A clearer path from message to <em className="italic text-violet-brand">scope.</em>
         </h2>
-        <p className="mt-3 text-base text-muted-ink">
-          Go from chaos to clarity in just a few clicks.
+        <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-muted-ink">
+          Keep the source, review the decisions, and make later changes visible. BriefReady supports the work; you decide what is included.
         </p>
 
-        <div className="relative mt-14">
-          <div
-            aria-hidden="true"
-            className="absolute left-[8.33%] right-[8.33%] top-7 hidden h-px bg-violet-brand/20 lg:block"
-          />
-          <ol className="relative grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-6">
-            {steps.map(({ title, text, icon: Icon, active }) => (
-              <li key={title} className="flex flex-col items-center text-center">
-                <span
-                  className={`relative z-10 grid size-14 place-items-center rounded-full border ${
-                    active
-                      ? "border-violet-deep bg-violet-deep text-white shadow-[0_14px_30px_-10px_rgba(63,26,120,0.7)]"
-                      : "border-white bg-white/90 text-violet-brand shadow-[0_12px_28px_-14px_rgba(91,42,158,0.5)]"
-                  }`}
-                >
-                  <Icon className="size-6" aria-hidden="true" />
-                </span>
-                <h3 className="mt-4 text-[15px] font-semibold text-ink">{title}</h3>
-                <p className="mt-1.5 max-w-[10rem] text-[13px] leading-snug text-muted-ink">
-                  {text}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </div>
+        <ol className="relative mt-12 grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 lg:grid-cols-6">
+          {steps.map(({ title, text, icon: Icon }) => (
+            <li key={title} className="flex flex-col items-center text-center">
+              <span className="grid size-12 place-items-center rounded-2xl border border-line bg-surface text-primary">
+                <Icon className="size-5" aria-hidden="true" />
+              </span>
+              <h3 className="mt-4 text-sm font-semibold text-ink">{title}</h3>
+              <p className="mt-1.5 max-w-[11rem] text-[13px] leading-relaxed text-muted-ink">{text}</p>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );

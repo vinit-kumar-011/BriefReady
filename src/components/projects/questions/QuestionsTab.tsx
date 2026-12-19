@@ -27,7 +27,7 @@ function QuestionCard({ item, base, onReview }: { item: Item; base: string; onRe
     <div className="flex flex-wrap gap-2">
       {item.recommended && <span className={chip}>Recommended next</span>}
       <span className={chip}>{OWNER[test.owner]}</span>
-      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${test.blocking ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700'}`}>{test.blocking ? 'Blocking' : 'Non-blocking'}</span>
+      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${test.blocking ? 'bg-status-error-surface text-status-error' : 'bg-status-warning-surface text-status-warning'}`}>{test.blocking ? 'Blocking' : 'Non-blocking'}</span>
     </div>
     <p className="mt-2 break-words font-semibold text-ink">{question?.wording ?? test.question}</p>
     {test.clientQuestion && test.owner !== 'freelancer' && test.clientQuestion !== question?.wording && <p className="break-words text-sm text-ink-muted">Client wording: {test.clientQuestion}</p>}
@@ -162,8 +162,8 @@ export function QuestionsTab({ project, base }: { project: Project; base: string
     </section>
 
     <Section title="Adaptive clarification plan" icon={<ListChecks aria-hidden className="h-5 w-5" />}>
-      {prepareNotice && <p role="alert" className="mb-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-800">{prepareNotice}</p>}
-      {planError && <p role="alert" className="text-sm text-amber-800">{planError}</p>}
+      {prepareNotice && <p role="alert" className="mb-2 rounded-lg bg-status-warning-surface p-2 text-sm text-status-warning">{prepareNotice}</p>}
+      {planError && <p role="alert" className="text-sm text-status-warning">{planError}</p>}
       {!plan && !planError && <p className="text-sm text-ink-muted">Loading compiler plan…</p>}
       {plan && <>
         <p className="text-sm text-ink-muted">Compiler scope revision {plan.scopeRevision}. Next round {plan.nextRoundNumber}. {plan.canPublishNext ? 'A next round is available.' : 'The compiler does not currently allow another round.'}</p>
@@ -198,7 +198,7 @@ export function QuestionsTab({ project, base }: { project: Project; base: string
           {responses.length ? <ul className="space-y-3">{responses.map((r) => <li key={r.id} className={`rounded-xl border p-3 ${actionableFirst(r) === 0 ? 'border-primary bg-lavenderSoft/30' : 'border-line opacity-90'}`}>
             <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold text-ink">Response {shortId(r.id)}</p><span className={chip}>{REVIEW[r.reviewState]}</span></div>
             <p className="text-xs text-ink-muted">Submitted {formatAbsolute(r.submittedAt)}, {r.answers.length} answer{r.answers.length === 1 ? '' : 's'}, questionnaire {shortId(r.questionnaireId)}{r.reviewedAt ? `, reviewed ${formatAbsolute(r.reviewedAt)}` : ''}</p>
-            {r.stale && <p className="text-xs font-semibold text-amber-700">Stale: the scope changed after publication. It cannot be accepted.</p>}
+            {r.stale && <p className="text-xs font-semibold text-status-warning">Stale: the scope changed after publication. It cannot be accepted.</p>}
             <button type="button" className={subtle} onClick={() => setReviewing(r.id)}>{r.reviewState === 'submitted' && !r.stale ? 'Review response' : 'Inspect response'}</button>
           </li>)}</ul> : <p className="text-sm text-ink-muted">{none('No responses yet. Use Refresh to check for new answers.')}</p>}
         </Section>
@@ -218,14 +218,14 @@ export function QuestionsTab({ project, base }: { project: Project; base: string
               <dt className="text-ink-muted">Questions</dt><dd className="text-ink">{current.questions.length}</dd>
               <dt className="text-ink-muted">Responses</dt><dd className="text-ink">{job.responses.filter((r) => r.questionnaireId === current.id).length}</dd>
             </dl>
-            {currentStale && <p className="mt-2 text-sm text-amber-700">The scope changed since publication, so its answers are stale and cannot be accepted. Revoke it and publish a new one for the current scope.</p>}
+            {currentStale && <p className="mt-2 text-sm text-status-warning">The scope changed since publication, so its answers are stale and cannot be accepted. Revoke it and publish a new one for the current scope.</p>}
             <details className="mt-2"><summary className="cursor-pointer text-sm font-semibold text-primary">Published questions</summary>
               <ol className="mt-2 ml-4 list-decimal space-y-1 text-sm text-ink">{current.questions.map((q) => <li key={q.id} className="break-words">{q.wording}{q.kind === 'choice' ? ` (${q.options.map((o) => o.label).join(' / ')})` : ''}</li>)}</ol>
             </details>
             {shareUrl && link?.questionnaireId === current.id
               ? <button type="button" className={subtle} onClick={() => setSharing(true)}>Show share link</button>
               : <p className="mt-2 text-xs text-ink-muted">The share link was shown once, at publication, and cannot be recovered. If it is lost, revoke this questionnaire and publish a new one.</p>}
-            <button type="button" className="block min-h-11 text-sm font-semibold text-red-700 underline disabled:opacity-50" disabled={!canWrite} onClick={() => setRevoking(true)}>Revoke questionnaire</button>
+            <button type="button" className="block min-h-11 text-sm font-semibold text-status-error underline disabled:opacity-50" disabled={!canWrite} onClick={() => setRevoking(true)}>Revoke questionnaire</button>
           </>}
         </Section>
 
@@ -243,8 +243,8 @@ export function QuestionsTab({ project, base }: { project: Project; base: string
     </div>
 
     {prepared && plan && job && <Modal title="Review next-round replacement" onClose={() => setPrepared(null)}>
-      {prepareNotice && <p role="alert" className="mb-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-800">{prepareNotice}</p>}
-      {!preparationCurrent && <div role="alert" className="mb-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">This preparation is stale because the project, plan, questionnaire, response state or selection changed. Nothing was published. Close this preview, review current recommendations, and prepare again.</div>}
+      {prepareNotice && <p role="alert" className="mb-2 rounded-lg bg-status-warning-surface p-2 text-sm text-status-warning">{prepareNotice}</p>}
+      {!preparationCurrent && <div role="alert" className="mb-3 rounded-lg border border-status-warning-border bg-status-warning-surface p-3 text-sm text-status-warning">This preparation is stale because the project, plan, questionnaire, response state or selection changed. Nothing was published. Close this preview, review current recommendations, and prepare again.</div>}
       <p className="text-sm text-ink-muted">This will replace questionnaire {shortId(prepared.previousQuestionnaireId)} using the compiler-approved selection below. Existing rounds remain in history. The existing requirement identity is not changed.</p>
       <ul className="my-3 ml-4 list-disc text-sm">{prepared.selectedTestIds.map((id) => { const rec = plan.recommendations.find((r) => r.testId === id); return <li key={id}>{id}: {rec?.explanation ?? 'No longer recommended'}</li>; })}</ul>
       <p className="mb-3 text-xs text-ink-muted">Scope revision {prepared.scopeRevision}; questionnaire identity {prepared.previousQuestionnaireId}. Current plan eligibility: {String(plan.canPublishNext)}.</p>
@@ -255,7 +255,7 @@ export function QuestionsTab({ project, base }: { project: Project; base: string
     {sharing && shareUrl && <ShareQuestionnaireDialog url={shareUrl} onClose={() => setSharing(false)} />}
     {reviewing && <ResponseReviewDrawer key={reviewing} project={project} responseId={reviewing} onClose={() => setReviewing(null)} />}
     {revoking && current && <Modal title="Revoke questionnaire?" onClose={() => setRevoking(false)}>
-      {project.message && <p role="alert" className="mt-2 text-sm text-red-700">{project.message}</p>}
+      {project.message && <p role="alert" className="mt-2 text-sm text-status-error">{project.message}</p>}
       <ul className="mt-3 ml-4 list-disc space-y-1 text-sm text-ink">
         <li>The client link stops working for new answers, as the backend allows.</li>
         <li>Its questions, responses and events stay in history.</li>

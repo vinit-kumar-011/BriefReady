@@ -1,5 +1,25 @@
-/* Shared theme overrides; existing light palette is retained. */
-:root { color-scheme: light; }
+/* Shared theme overrides. Core surface/text roles are the existing Tailwind theme tokens;
+   status roles below are explicit foreground/surface/border pairs for messages and badges. */
+:root {
+  color-scheme: light;
+  --br-status-success-bg: #ecfdf5;
+  --br-status-success-fg: #065f46;
+  --br-status-success-border: #a7f3d0;
+  --br-status-warning-bg: #fffbeb;
+  --br-status-warning-fg: #78350f;
+  --br-status-warning-border: #fcd34d;
+  --br-status-error-bg: #fef2f2;
+  --br-status-error-fg: #991b1b;
+  --br-status-error-border: #fecaca;
+  --br-status-info-bg: #eff6ff;
+  --br-status-info-fg: #1e3a8a;
+  --br-status-info-border: #bfdbfe;
+  --br-disabled-bg: #f3f4f6;
+  --br-disabled-fg: #6b7280;
+  --br-disabled-border: #d1d5db;
+  --br-focus-ring: #6a2fc2;
+  --br-interactive-border: #8a72a5;
+}
 :root[data-theme="dark"] {
   color-scheme: dark;
   --background: #15101f;
@@ -22,12 +42,50 @@
   --color-verdict-failed: #fda4af;
   --color-verdict-warning: #fcd38b;
   --color-verdict-compiled: #86efac;
+  --br-status-success-bg: #1e3b30;
+  --br-status-success-fg: #86efac;
+  --br-status-success-border: #2f6b4f;
+  --br-status-warning-bg: #43301c;
+  --br-status-warning-fg: #fcd38b;
+  --br-status-warning-border: #876633;
+  --br-status-error-bg: #492331;
+  --br-status-error-fg: #fda4af;
+  --br-status-error-border: #804456;
+  --br-status-info-bg: #1e2e46;
+  --br-status-info-fg: #bfdbfe;
+  --br-status-info-border: #3b5575;
+  --br-disabled-bg: #2c2635;
+  --br-disabled-fg: #b7a9c6;
+  --br-disabled-border: #544861;
+  --br-focus-ring: #c3a0f6;
+  --br-interactive-border: #8a72a5;
   --shadow-card: 0 8px 24px -12px rgba(0,0,0,.65);
   --shadow-pop: 0 12px 40px -16px rgba(119,79,173,.45);
   --br-gradient-primary: linear-gradient(135deg,#8050bb,#613394);
   --br-gradient-soft: linear-gradient(135deg,#181222,#291c39);
   --br-gradient-sidebar: linear-gradient(180deg,#251a35,#130e1c);
 }
+
+@theme inline {
+  --color-status-success: var(--br-status-success-fg);
+  --color-status-success-surface: var(--br-status-success-bg);
+  --color-status-success-border: var(--br-status-success-border);
+  --color-status-warning: var(--br-status-warning-fg);
+  --color-status-warning-surface: var(--br-status-warning-bg);
+  --color-status-warning-border: var(--br-status-warning-border);
+  --color-status-error: var(--br-status-error-fg);
+  --color-status-error-surface: var(--br-status-error-bg);
+  --color-status-error-border: var(--br-status-error-border);
+  --color-status-info: var(--br-status-info-fg);
+  --color-status-info-surface: var(--br-status-info-bg);
+  --color-status-info-border: var(--br-status-info-border);
+  --color-disabled: var(--br-disabled-fg);
+  --color-disabled-surface: var(--br-disabled-bg);
+  --color-disabled-border: var(--br-disabled-border);
+  --color-focus-ring: var(--br-focus-ring);
+  --color-interactive-border: var(--br-interactive-border);
+}
+
 /* One animated icon is visible at a time: moon in light mode, sun in dark mode. */
 .br-theme-sun,
 .br-theme-moon {
@@ -49,14 +107,6 @@
 :root[data-theme="dark"] :is(.bg-primary, .bg-violet-deep) { background-color: #7444ab; }
 :root[data-theme="dark"] :is(.hover\:bg-primary-dark, .hover\:bg-violet-deep):hover { background-color: #653594; }
 :root[data-theme="dark"] .bg-sidebar\/60 { background-color: rgb(15 10 22 / .72); }
-:root[data-theme="dark"] :is(.text-red-600, .text-red-700, .text-red-800, .text-rose-700) { color: #fda4af; }
-:root[data-theme="dark"] :is(.text-amber-600, .text-amber-700, .text-amber-800, .text-yellow-700) { color: #fcd38b; }
-:root[data-theme="dark"] :is(.text-emerald-600, .text-emerald-700, .text-green-700) { color: #86efac; }
-:root[data-theme="dark"] :is(.bg-red-50, .bg-rose-50) { background-color: #492331; }
-:root[data-theme="dark"] :is(.bg-amber-50, .bg-yellow-50) { background-color: #43301c; }
-:root[data-theme="dark"] :is(.bg-emerald-50, .bg-emerald-100, .bg-green-50) { background-color: #1e3b30; }
-:root[data-theme="dark"] :is(.border-red-200, .border-red-300) { border-color: #804456; }
-:root[data-theme="dark"] :is(.border-amber-200, .border-amber-300) { border-color: #876633; }
 :root[data-theme="dark"] .br-shell :is(input,textarea,select) { accent-color: #a77be1; }
 @media (prefers-reduced-motion: no-preference) {
   body { transition: background-color 180ms ease, color 180ms ease; }

@@ -132,7 +132,7 @@ function QuestionnairePageForToken({ token }: { token: string | null }) {
     }
   }
 
-  const field = 'br-motion-field mt-2 w-full rounded-xl border border-line bg-bg p-3 text-sm text-ink';
+  const field = 'br-motion-field br-field mt-2 bg-bg';
   return (
     <div className="relative isolate flex min-h-screen flex-col overflow-hidden">
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">

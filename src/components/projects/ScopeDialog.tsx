@@ -12,7 +12,7 @@ import { UNLIMITED_REVISIONS_NOTICE, eligibleDecisionSources, isUnlimitedRevisio
 export type Action = { type: 'review'; id: string } | { type: 'propose'; about?: string } | { type: 'resolve' | 'reopen'; id: string };
 type Span = { sourceId: string; quote: string; start: number; end: number };
 type Requirement = Job['state']['requirements'][number];
-const field = 'mt-1 w-full rounded-xl border border-line bg-surface p-3 text-sm text-ink';
+const field = 'br-field mt-1';
 const key = (e: Span) => `${e.sourceId}:${e.start}:${e.end}`;
 // Contract evidence only: candidate-only fields such as mode are dropped.
 const plain = ({ sourceId, quote, start, end }: Span): Span => ({ sourceId, quote, start, end });
@@ -115,10 +115,10 @@ export function ScopeDialog({ project, action, base, onClose }: { project: Proje
 
   return <dialog ref={ref} onClose={onClose} aria-label={heading} className="br-motion-dialog m-auto max-h-[90vh] w-[min(94vw,40rem)] overflow-y-auto rounded-card bg-surface p-5 shadow-pop backdrop:bg-black/50">
     <h2 className="font-display text-2xl text-primary-dark">{heading}</h2>
-    {project.message && <p role="alert" className="mt-2 text-sm text-red-700">{project.message}</p>}
-    {moved && <div role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">The project changed while this form was open (scope revision {opened} to {job.scopeRevision}). Check the values below against the latest project before saving.
+    {project.message && <p role="alert" className="mt-2 text-sm text-status-error">{project.message}</p>}
+    {moved && <div role="alert" className="mt-3 rounded-xl border border-status-warning-border bg-status-warning-surface p-3 text-sm text-status-warning">The project changed while this form was open (scope revision {opened} to {job.scopeRevision}). Check the values below against the latest project before saving.
       <button type="button" onClick={() => { setOpened(job.scopeRevision); setAck(false); setScopeAck(false); }} className="mt-1 block min-h-11 font-semibold underline">I have reviewed the changes</button></div>}
-    {gone && <p role="alert" className="mt-3 text-sm text-red-700">This item is no longer in the latest project. Close this form.</p>}
+    {gone && <p role="alert" className="mt-3 text-sm text-status-error">This item is no longer in the latest project. Close this form.</p>}
     {action.type === 'propose' && action.about && <p className="mt-2 break-words text-sm text-ink-muted">Unsupported item, not included unless agreed: {action.about}</p>}
     {action.type === 'propose' && <p className="mt-2 text-xs text-ink-muted">A proposed requirement starts unreviewed, unclear and undecided.</p>}
     {(action.type === 'review' || action.type === 'propose') && <>
@@ -127,10 +127,10 @@ export function ScopeDialog({ project, action, base, onClose }: { project: Proje
       {pick('Category', category, setCategory, CATEGORY_KEYS)}
       {pick<string>('Feature tag', featureKey ?? '', (v) => setFeatureKey((v || null) as Requirement['featureKey']), ['', ...FeatureKey.options])}
       <EvidenceSelect job={job} known={req ? [...req.evidence, ...req.evidenceCandidates] : []} candidates={candidateKeys} selected={evidence} onChange={setEvidence} />
-      {!evidenceValid && <p className="mt-2 text-sm text-red-700">Remove evidence whose quotation no longer matches its source.</p>}
+      {!evidenceValid && <p className="mt-2 text-sm text-status-error">Remove evidence whose quotation no longer matches its source.</p>}
     </>}
     {action.type === 'review' && <>
-      {req?.evidenceAmbiguous && <p className="mt-2 text-sm text-amber-700">The quotation appears more than once. Select exactly one candidate occurrence{status === 'confirmed' ? ' to confirm this requirement' : ' if you attach evidence'}.</p>}
+      {req?.evidenceAmbiguous && <p className="mt-2 text-sm text-status-warning">The quotation appears more than once. Select exactly one candidate occurrence{status === 'confirmed' ? ' to confirm this requirement' : ' if you attach evidence'}.</p>}
       {pick('Status', status, setStatus, ['unclear', 'confirmed'] as const)}
       {pick('Disposition', disposition, setDisposition, ['undecided', 'included', 'excluded'] as const)}
       <fieldset className="mt-3 flex flex-wrap gap-3 text-sm capitalize text-ink"><legend className="font-semibold">Boundary flags</legend>{BOUNDARY_KEYS.map((f) => <label key={f} className="flex gap-1"><input type="checkbox" checked={flags.includes(f)} onChange={() => setFlags(flags.includes(f) ? flags.filter((x) => x !== f) : [...flags, f])} />{f.replace('_', ' ')}</label>)}</fieldset>
@@ -140,24 +140,24 @@ export function ScopeDialog({ project, action, base, onClose }: { project: Proje
         <p className="mt-1 text-xs text-ink-muted">This updates the existing requirement. Existing baselines retain their original snapshot. Relevant compiler decisions may need reassessment after recompilation.</p>
         <ul className="mt-2 space-y-1 text-sm">{amendmentChanges.map((change) => <li key={change.field}><strong>{change.field}:</strong> {JSON.stringify(change.before)} → {JSON.stringify(change.after)}</li>)}</ul>
         <label className="mt-3 flex gap-2 text-sm text-ink"><input type="checkbox" checked={amendmentConfirmed} onChange={(e) => setAmendmentConfirmedKey(e.target.checked ? amendmentKey : '')} />I confirm this revised requirement reflects the intended scope and the selected evidence supports it.</label>
-        {status === 'confirmed' && !clientBacked && <p className="mt-2 text-sm text-amber-700">A confirmed client commitment requires evidence from a reviewed, client-attributed source. Human review must assess whether it supports the revised wording.</p>}
+        {status === 'confirmed' && !clientBacked && <p className="mt-2 text-sm text-status-warning">A confirmed client commitment requires evidence from a reviewed, client-attributed source. Human review must assess whether it supports the revised wording.</p>}
       </section>}
       <label className="mt-2 flex gap-2 text-sm text-ink"><input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />I have reviewed this requirement and its evidence</label>
-      {status === 'confirmed' && !clientBacked && <p className="mt-2 text-sm text-amber-700">Confirming needs evidence from a reviewed, client-attributed source.</p>}
-      {disposition === 'included' && status !== 'confirmed' && <p className="mt-2 text-sm text-amber-700">Only confirmed requirements can be included.</p>}
+      {status === 'confirmed' && !clientBacked && <p className="mt-2 text-sm text-status-warning">Confirming needs evidence from a reviewed, client-attributed source.</p>}
+      {disposition === 'included' && status !== 'confirmed' && <p className="mt-2 text-sm text-status-warning">Only confirmed requirements can be included.</p>}
     </>}
     {action.type === 'resolve' && test && <>
       <p className="mt-2 text-sm text-ink">{question?.wording ?? test.question} (owner: {test.owner})</p>
-      {testState !== 'unresolved' && <p className="text-sm text-amber-700">This decision is {testState.replace('_', ' ')}. {testState === 'submitted' ? 'Review the client response in Questions instead.' : ''}</p>}
-      {!question && <p className="text-sm text-amber-700">The server has not supplied answer options for this test.</p>}
+      {testState !== 'unresolved' && <p className="text-sm text-status-warning">This decision is {testState.replace('_', ' ')}. {testState === 'submitted' ? 'Review the client response in Questions instead.' : ''}</p>}
+      {!question && <p className="text-sm text-status-warning">The server has not supplied answer options for this test.</p>}
       {question?.kind === 'choice' && question.options.map((o) => <label key={o.id} className="mt-2 flex gap-2 text-sm text-ink"><input type="radio" name="option" disabled={o.semantics !== 'value'} checked={optionId === o.id} onChange={() => { setOptionId(o.id); setRiskAck(false); }} />{o.label}{o.semantics !== 'value' && ' (cannot resolve this test)'}</label>)}
-      {risky && <label className="mt-3 flex gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800"><input type="checkbox" checked={riskAck} onChange={(e) => setRiskAck(e.target.checked)} /><span>{UNLIMITED_REVISIONS_NOTICE} I understand this risk.</span></label>}
+      {risky && <label className="mt-3 flex gap-2 rounded-xl border border-status-warning-border bg-status-warning-surface p-3 text-sm text-status-warning"><input type="checkbox" checked={riskAck} onChange={(e) => setRiskAck(e.target.checked)} /><span>{UNLIMITED_REVISIONS_NOTICE} I understand this risk.</span></label>}
       {pick<string>('Reviewed source', sourceId, setSourceId, ['', ...eligible.map((s) => s.id)], (v) => eligible.find((s) => s.id === v)?.text.slice(0, 60) ?? 'Choose a source')}
       {!eligible.length && <p className="text-sm text-ink-muted">No reviewed source from the decision owner yet.</p>}
       {source && <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-bg p-2 font-sans text-sm">{source.text}</pre>}
       <label className="mt-3 block text-sm text-ink">Decision text, copied exactly from the source<textarea maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} className={field} /></label>
-      {source && text && !source.text.includes(text) && <p className="text-sm text-red-700">This text does not appear exactly in the source.</p>}
-      {text && insufficient(text) && <p className="text-sm text-amber-700">Answers like &quot;Not sure&quot; leave the decision unresolved. Quote the actual decision or keep it open.</p>}
+      {source && text && !source.text.includes(text) && <p className="text-sm text-status-error">This text does not appear exactly in the source.</p>}
+      {text && insufficient(text) && <p className="text-sm text-status-warning">Answers like &quot;Not sure&quot; leave the decision unresolved. Quote the actual decision or keep it open.</p>}
       <Link href={`${base}?tab=sources`} className="text-sm font-semibold text-primary underline">Add clarification</Link>
     </>}
     {action.type === 'reopen' && <p className="mt-2 text-sm text-ink">Reopening &quot;{test?.question}&quot; creates a new scope revision. It may affect dependent tests, the verdict and any open questionnaire.</p>}

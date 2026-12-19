@@ -88,7 +88,7 @@ export function ProjectWorkspace() {
         <span aria-current="page">{job?.title ?? DASH}</span>
       </nav>
       {notes.length > 0 && (
-        <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-800">
+        <div role="alert" className="rounded-xl border border-status-warning-border bg-status-warning-surface px-4 py-2 text-sm text-status-warning">
           {notes.join(" ")}
         </div>
       )}

@@ -2,17 +2,18 @@ import type { ButtonHTMLAttributes, ComponentType, ReactNode } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { cn } from '@/lib/dashboard/cn';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive';
 export type ButtonSize = 'sm' | 'md';
 
 const base =
-  'br-motion-button inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:cursor-not-allowed disabled:opacity-60';
+  'br-motion-button inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:cursor-not-allowed disabled:opacity-60';
 
 const variants: Record<ButtonVariant, string> = {
   primary:
-    'bg-gradient-primary text-white shadow-pop hover:brightness-110 disabled:shadow-none',
+    'bg-primary text-white shadow-sm hover:bg-primary-dark disabled:shadow-none',
+  destructive: 'border border-status-error-border bg-status-error-surface text-status-error hover:brightness-95',
   secondary:
-    'border border-line bg-surface text-primary-dark hover:bg-lavenderSoft/60',
+    'border border-interactive-border bg-surface text-primary-dark hover:bg-lavenderSoft/60',
   ghost: 'text-primary-dark hover:bg-lavenderSoft/60',
 };
 

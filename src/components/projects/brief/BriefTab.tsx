@@ -30,7 +30,7 @@ const PRINT_CSS = `
 }`;
 
 const ghost = 'inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-primary-dark hover:bg-lavenderSoft/40 disabled:cursor-not-allowed disabled:opacity-50';
-const field = 'mt-1 w-full rounded-xl border border-line bg-surface p-3 text-sm text-ink';
+const field = 'br-field mt-1';
 const linkCls = 'text-xs font-semibold text-primary underline underline-offset-2 hover:text-primary-dark';
 
 function useCopy() {
@@ -115,7 +115,7 @@ export function BriefTab({ project, base, active = true }: { project: Project; b
               <h1 className="break-words font-display text-3xl leading-tight text-primary-dark sm:text-4xl">{job ? job.title : DASH}</h1>
               <p className="mt-2 text-sm text-ink-muted">
                 {job ? verdictLabel(job.compile.verdict) : DASH} &middot; Document revision {job ? job.docRevision : DASH} &middot; Scope revision {job ? job.scopeRevision : DASH} &middot; Computed {job ? utcStamp(job.compiledAt) : DASH}
-                {stale && <strong className="text-amber-700"> &middot; Stale snapshot{loadedAt ? `, loaded ${utcStamp(loadedAt)}` : ''}</strong>}
+                {stale && <strong className="text-status-warning"> &middot; Stale snapshot{loadedAt ? `, loaded ${utcStamp(loadedAt)}` : ''}</strong>}
               </p>
               <p className="mt-4 rounded-xl border border-line bg-lavenderSoft/40 px-4 py-3 text-sm text-ink">
                 {job ? draftNotice(job.compile.verdict) : phase === 'loading' ? 'Loading the brief...' : 'The brief is unavailable until the project loads. Nothing has been invented in its place.'}
@@ -160,7 +160,7 @@ export function BriefTab({ project, base, active = true }: { project: Project; b
                         const req = e.requirementId ? reqs.find((r) => r.id === e.requirementId) : undefined;
                         return (
                           <li key={e.id} className="break-words">
-                            {key === 'pending' && <span className="mr-2 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">Pending</span>}
+                            {key === 'pending' && <span className="mr-2 rounded-full bg-status-warning-surface px-2 py-0.5 text-xs font-semibold text-status-warning">Pending</span>}
                             {key === 'exclusions' && <span className="mr-2 rounded-full bg-lavenderSoft px-2 py-0.5 text-xs font-semibold text-primary-dark">Out of scope</span>}
                             {e.text}
                             <span className="no-print ml-2 inline-flex flex-wrap gap-x-3">
@@ -207,7 +207,7 @@ export function BriefTab({ project, base, active = true }: { project: Project; b
                   ))}
                 </ol>
                 {editStale && job && (
-                  <p role="alert" className="mt-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800">
+                  <p role="alert" className="mt-2 rounded-xl border border-status-warning-border bg-status-warning-surface p-3 text-xs text-status-warning">
                     The saved document changed (now revision {job.docRevision}, titled &quot;{job.title}&quot;) after you started editing. Your input is kept. Review the saved document, then{' '}
                     <button type="button" className="font-semibold underline" onClick={() => setEdit({ ...edit, base: job.docRevision })}>apply my edits to the latest revision</button>.
                   </p>
@@ -239,7 +239,7 @@ export function BriefTab({ project, base, active = true }: { project: Project; b
             <div aria-live="polite" className="mt-2 text-xs text-verdict-compiled">{done && `Copied ${done}.`}</div>
             {fallback && (
               <div className="mt-2">
-                <label className="block text-xs font-semibold text-amber-800" htmlFor="copy-fallback">Clipboard unavailable. Select and copy this {fallback.label} manually.</label>
+                <label className="block text-xs font-semibold text-status-warning" htmlFor="copy-fallback">Clipboard unavailable. Select and copy this {fallback.label} manually.</label>
                 <textarea id="copy-fallback" readOnly rows={6} className={field} value={fallback.text} onFocus={(e) => e.currentTarget.select()} />
                 <button type="button" className={`${ghost} mt-1`} onClick={clear}>Close</button>
               </div>
