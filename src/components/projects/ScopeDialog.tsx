@@ -108,13 +108,13 @@ export function ScopeDialog({ project, action, base, onClose }: { project: Proje
       : action.type === 'propose' ? { action: 'proposeRequirement', expectedScopeRevision, title, description, category, featureKey, evidence: evidence.map(plain) }
       : action.type === 'reopen' ? { action: 'reopenTest', expectedScopeRevision, testId: action.id }
       : { action: 'resolveTest', expectedScopeRevision, testId: action.id, sourceId, optionId: question?.kind === 'text' ? null : optionId, text };
-    if ((await project.mutate({ type: 'patchJob', body, acknowledgedScopeWarning: true })).job) onClose();
+    if ((await project.mutate({ type: 'patchJob', body, acknowledgedScopeWarning: true })).job) ref.current?.close();
   }
   const pick = <T extends string>(label: string, value: T, set: (v: T) => void, values: readonly T[], name: (v: T) => string = (v) => v) => <label className="mt-3 block text-sm capitalize text-ink">{label}<select value={value} onChange={(e) => set(e.target.value as T)} className={field}>{values.map((v) => <option key={v} value={v}>{name(v) || 'None'}</option>)}</select></label>;
   const heading = action.type === 'review' && req?.reviewed ? 'Amend requirement' : { review: 'Review requirement', propose: 'Propose requirement', resolve: 'Resolve decision', reopen: 'Reopen decision' }[action.type];
 
-  return <dialog ref={ref} onClose={onClose} aria-label={heading} className="br-motion-dialog m-auto max-h-[90vh] w-[min(94vw,40rem)] overflow-y-auto rounded-card bg-surface p-5 shadow-pop backdrop:bg-black/50">
-    <h2 className="font-display text-2xl text-primary-dark">{heading}</h2>
+  return <dialog ref={ref} onClose={onClose} onCancel={(event) => { if (project.busy) event.preventDefault(); }} aria-label={heading} className="br-motion-dialog m-auto max-h-[90dvh] w-[min(94vw,40rem)] overflow-y-auto overscroll-contain rounded-card bg-surface p-5 shadow-pop backdrop:bg-black/50">
+    <h2 tabIndex={-1} autoFocus className="font-display text-2xl text-primary-dark">{heading}</h2>
     {project.message && <p role="alert" className="mt-2 text-sm text-status-error">{project.message}</p>}
     {moved && <div role="alert" className="mt-3 rounded-xl border border-status-warning-border bg-status-warning-surface p-3 text-sm text-status-warning">The project changed while this form was open (scope revision {opened} to {job.scopeRevision}). Check the values below against the latest project before saving.
       <button type="button" onClick={() => { setOpened(job.scopeRevision); setAck(false); setScopeAck(false); }} className="mt-1 block min-h-11 font-semibold underline">I have reviewed the changes</button></div>}
@@ -162,9 +162,10 @@ export function ScopeDialog({ project, action, base, onClose }: { project: Proje
     </>}
     {action.type === 'reopen' && <p className="mt-2 text-sm text-ink">Reopening &quot;{test?.question}&quot; creates a new scope revision. It may affect dependent tests, the verdict and any open questionnaire.</p>}
     {openQuestionnaire && !gone && <ScopeChangeWarning checked={scopeAck} onChange={setScopeAck} />}
-    <div className="mt-4 flex gap-3">
+    {project.busy && <p role="status" className="mt-3 text-sm text-ink-muted">A project change is in progress. Keep this dialog open until it finishes.</p>}
+    <div className="mt-4 flex flex-wrap gap-3">
       <button type="button" className={button} disabled={!canWrite || !ready} onClick={submit}>{project.busy ? 'Saving...' : action.type === 'reopen' ? 'Reopen decision' : 'Save'}</button>
-      <button type="button" className="min-h-11 text-sm font-semibold text-ink" onClick={onClose}>Cancel</button>
+      <button type="button" className="min-h-11 text-sm font-semibold text-ink" disabled={project.busy} onClick={() => ref.current?.close()}>Cancel</button>
     </div>
   </dialog>;
 }

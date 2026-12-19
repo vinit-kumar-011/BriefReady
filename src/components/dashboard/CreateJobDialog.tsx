@@ -129,7 +129,7 @@ export function CreateJobDialog({ open, onClose }: Props) {
             placeholder="e.g. Salon booking website"
             aria-invalid={invalid || undefined}
             aria-describedby={invalid ? 'job-title-error job-title-count' : 'job-title-count'}
-            className="mt-2 h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-sm text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="mt-2 h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-base text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
           />
           <p id="job-title-count" className="mt-1.5 text-right text-xs text-ink-muted">
             {title.length} / {LIMITS.title}

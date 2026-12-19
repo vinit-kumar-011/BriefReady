@@ -132,7 +132,7 @@ function QuestionnairePageForToken({ token }: { token: string | null }) {
     }
   }
 
-  const field = 'br-motion-field br-field mt-2 bg-bg';
+  const field = 'br-motion-field br-field br-questionnaire-field mt-2 bg-bg';
   return (
     <div className="relative isolate flex min-h-screen flex-col overflow-hidden">
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
@@ -158,17 +158,17 @@ function QuestionnairePageForToken({ token }: { token: string | null }) {
                 {form.questions.map((q, i) => {
                   const value = draft[q.id] ?? {};
                   const option = q.options.find(o => o.id === value.optionId);
-                  return <fieldset key={q.id} disabled={busy || uncertain} className="rounded-card border border-line bg-surface p-5 shadow-card">
-                    <legend className="px-2 text-base font-semibold text-sidebar">{i + 1}. {q.wording}</legend>
+                  return <fieldset key={q.id} disabled={busy || uncertain} className="min-w-0 rounded-card border border-line bg-surface p-5 shadow-card">
+                    <legend className="max-w-full break-words px-2 text-base font-semibold text-sidebar">{i + 1}. {q.wording} <span className="text-xs font-medium text-ink-muted">(Required)</span></legend>
                     {q.kind === 'choice' && q.options.map(o => (
-                      <label key={o.id} className="br-motion-option my-2 flex items-start gap-3 rounded-xl border border-line p-3 text-sm text-ink">
-                        <input type="radio" name={q.id} required checked={value.optionId === o.id} onChange={() => setDraft(d => ({ ...d, [q.id]: { optionId: o.id } }))} />
+                      <label key={o.id} className="br-motion-option my-2 flex min-h-11 items-start gap-3 rounded-xl border border-line p-3 text-sm text-ink">
+                        <input className="mt-0.5 size-5 shrink-0" type="radio" name={q.id} required checked={value.optionId === o.id} onChange={() => setDraft(d => ({ ...d, [q.id]: { optionId: o.id } }))} />
                         {o.label}
                       </label>
                     ))}
                     {(q.kind === 'text' || option?.requiresText) && <label className="block text-sm text-ink">
                       {q.kind === 'text' ? 'Your answer' : 'Please specify'}
-                      <textarea rows={3} required maxLength={LIMITS.answer} className={field} value={value.text ?? ''} onChange={e => setDraft(d => ({ ...d, [q.id]: { ...d[q.id], text: e.target.value } }))} />
+                      <textarea rows={3} required maxLength={LIMITS.answer} className={`${field} min-h-24`} value={value.text ?? ''} onChange={e => setDraft(d => ({ ...d, [q.id]: { ...d[q.id], text: e.target.value } }))} />
                     </label>}
                   </fieldset>;
                 })}

@@ -16,6 +16,8 @@ export function CreateProjectForm() {
   const server = useJobs(); // listJobs doubles as the availability check
   const [title, setTitle] = useState('');
   const [error, setError] = useState('');
+  const [invalidTitle, setInvalidTitle] = useState(false);
+  const titleRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [unsure, setUnsure] = useState(false);
   const [retryAt, setRetryAt] = useState<number | null>(null);
@@ -23,14 +25,14 @@ export function CreateProjectForm() {
   const lock = useRef(false);
   const visit = useRef(0);
   // Cache Components keeps hidden routes alive, so reset the form on leaving.
-  useLayoutEffect(() => () => { visit.current += 1; lock.current = false; setBusy(false); setTitle(''); setError(''); setUnsure(false); }, []);
+  useLayoutEffect(() => () => { visit.current += 1; lock.current = false; setBusy(false); setTitle(''); setError(''); setInvalidTitle(false); setUnsure(false); }, []);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (lock.current || server.loading || server.error || unsure || wait > 0) return;
     const input = CreateJob.safeParse({ title });
-    if (!input.success) return setError(`Enter a project title of 1 to ${LIMITS.title} characters.`);
-    lock.current = true; setBusy(true); setError('');
+    if (!input.success) { setInvalidTitle(true); setError(`Enter a project title of 1 to ${LIMITS.title} characters.`); titleRef.current?.focus(); return; }
+    lock.current = true; setBusy(true); setError(''); setInvalidTitle(false);
     const started = visit.current;
     try {
       const job = await request('createJob', {}, input.data);
@@ -40,6 +42,7 @@ export function CreateProjectForm() {
       const info = classifyError(err);
       if (started !== visit.current) return;
       if (info.retryAfterSeconds) setRetryAt(Date.now() + info.retryAfterSeconds * 1000);
+      setInvalidTitle(!!info.fieldErrors?.title?.length);
       if (!['validation', 'rate_limited', 'unauthorized'].includes(info.kind)) { setUnsure(true); void server.refresh(); }
       setError(info.fieldErrors?.title?.join(' ') ?? info.message);
       lock.current = false; setBusy(false);
@@ -54,7 +57,7 @@ export function CreateProjectForm() {
         <p className="mt-3 text-sm text-ink-muted">Every project begins with understanding what the client needs.</p>
         {server.error && <div role="alert" className="mt-4 rounded-xl border border-status-warning-border bg-status-warning-surface p-3 text-sm text-status-warning">{server.error.message} {server.error.kind === 'unauthorized' ? <Link href={LOGIN_PATH} className="font-semibold underline">Sign in</Link> : <button type="button" onClick={server.refresh} className="font-semibold underline">Retry</button>}</div>}
         <label htmlFor="title" className="mt-6 block text-sm font-semibold text-ink">Project title</label>
-        <input id="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={LIMITS.title} aria-invalid={!!error} aria-describedby="title-error" className="br-field mt-2 min-h-12 focus:outline-none focus:ring-2 focus:ring-focus-ring" />
+        <input ref={titleRef} id="title" required value={title} onChange={(e) => { setTitle(e.target.value); setError(''); setInvalidTitle(false); }} maxLength={LIMITS.title} aria-invalid={invalidTitle || undefined} aria-describedby="title-error" className="br-field mt-2 min-h-12 focus:outline-none focus:ring-2 focus:ring-focus-ring" />
         <p id="title-error" role="alert" className="mt-2 text-sm text-status-error">{error}</p>
         {wait > 0 && <p className="text-sm text-status-warning">Try again in {wait}s.</p>}
         {unsure && <div className="rounded-xl border border-status-warning-border bg-status-warning-surface p-3 text-sm text-status-warning">The project may already have been created. <Link href="/dashboard" className="underline">Check the dashboard</Link> before trying again.

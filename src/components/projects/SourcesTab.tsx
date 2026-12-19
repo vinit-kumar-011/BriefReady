@@ -80,10 +80,10 @@ export function SourcesTab({ project, base, focus }: { project: Project; base: s
     </section>
     <ConversationImport project={project} />
 
-    <dialog ref={dialog} aria-labelledby="clarify-title" className="m-auto w-[min(92vw,32rem)] rounded-card bg-surface p-5 shadow-pop backdrop:bg-black/50">
+    <dialog ref={dialog} aria-labelledby="clarify-title" className="m-auto max-h-[90dvh] w-[min(92vw,32rem)] overflow-y-auto overscroll-contain rounded-card bg-surface p-5 shadow-pop backdrop:bg-black/50">
       <h2 id="clarify-title" className="font-display text-xl text-primary-dark">Add clarification</h2>
       {project.message && <p role="alert" className="mt-2 text-sm text-status-error">{project.message}</p>}
-      <textarea aria-label="Clarification text" rows={6} maxLength={LIMITS.source} value={note} onChange={(e) => setNote(e.target.value)} className={field} />
+      <textarea aria-label="Clarification text" autoFocus rows={6} maxLength={LIMITS.source} value={note} onChange={(e) => setNote(e.target.value)} className={field} />
       <p className="text-xs text-ink-muted">{note.length} / {LIMITS.source}</p>
       <label className="mt-3 block text-sm text-ink">Who said this?
         <select value={speaker} onChange={(e) => setSpeaker(e.target.value as typeof speaker)} className={field}><option value="unknown">Unknown</option><option value="client">Client</option><option value="freelancer">Freelancer</option></select>

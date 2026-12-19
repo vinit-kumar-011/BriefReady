@@ -33,6 +33,10 @@ describe('projectGuidance', () => {
     expect(projectGuidance(compiled({ questionnaires: [{ status: 'active', scopeRevision: 1 }] })).why).toContain('does not need to be republished');
     expect(projectGuidance(compiled({ questionnaires: [{ status: 'active', scopeRevision: 0 }] })).state).toBe('questionnaire-stale');
   });
+  it('prioritizes a submitted response over blockers and questionnaire state', () => {
+    const response = { reviewState: 'submitted' as const };
+    expect(projectGuidance(compiled({ responses: [response], compile: { verdict: 'failed', blockers: [{ ...diagnostic, code: 'CONFLICT' }], warnings: [] }, questionnaires: [{ status: 'active', scopeRevision: 0 }] })).state).toBe('response');
+  });
   it('routes conflicting scope to recovery before ordinary blockers', () => {
     expect(projectGuidance(compiled({ compile: { verdict: 'failed', blockers: [{ ...diagnostic, code: 'CONFLICT' }], warnings: [] } })).state).toBe('conflict');
   });
