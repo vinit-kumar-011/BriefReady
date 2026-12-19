@@ -4,7 +4,7 @@ import { LIMITS } from '@/lib/contracts/protocol';
 import type { Project } from '@/hooks/useProject';
 import { button } from '../SourcesTab';
 import { Modal } from './Modal';
-import { OWNER, subtle, type Item } from './model';
+import { normalizeQuestionSelection, OWNER, subtle, toggleQuestionSelection, type Item } from './model';
 
 export function PrepareQuestionnaireDialog({ project, items, selected, onSelect, onPublish, onClose }: {
   project: Project; items: Item[]; selected: string[]; onSelect: (ids: string[]) => void;
@@ -13,13 +13,14 @@ export function PrepareQuestionnaireDialog({ project, items, selected, onSelect,
   const { job, canWrite, busy } = project;
   const [step, setStep] = useState<'select' | 'preview'>('select');
   const [opened, setOpened] = useState(() => job?.scopeRevision ?? -1);
-  const live = selected.filter((id) => items.some((i) => i.test.id === id));
+  const eligibleIds = items.map((item) => item.test.id);
+  const live = normalizeQuestionSelection(selected, eligibleIds);
   const dropped = selected.length - live.length;
   const chosen = items.filter((i) => live.includes(i.test.id)); // server order
   const moved = !!job && job.scopeRevision !== opened;
   const blocked = !job || job.questionnaires.some((q) => q.status !== 'revoked');
   const full = live.length >= LIMITS.questions;
-  const toggle = (id: string) => onSelect(live.includes(id) ? live.filter((x) => x !== id) : full ? live : [...live, id]);
+  const toggle = (id: string) => onSelect(toggleQuestionSelection(live, id, eligibleIds));
   const canPublish = canWrite && !busy && !moved && !blocked && chosen.length >= 1 && chosen.length <= LIMITS.questions;
   const wording = (i: Item) => i.test.clientQuestion ?? i.question?.wording ?? i.test.question;
 

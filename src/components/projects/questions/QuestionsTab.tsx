@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { request } from '@/lib/api-client';
 import type { ClarificationPlan } from '@/lib/contracts/schemas';
+import { LIMITS } from '@/lib/contracts/protocol';
 import { beginPlanRequest, createPreparedClarification, isLatestPlanRequest, preparedClarificationIsCurrent, type PreparedClarification } from '@/lib/brief/clarification-preparation';
 import { History, Inbox, ListChecks, MessageSquare, Send, ScanSearch } from 'lucide-react';
 import type { Job } from '@/lib/contracts/schemas';
@@ -15,7 +16,7 @@ import { liveShareUrl, responseCounts } from '@/lib/brief/stage4-guards';
 import { PrepareQuestionnaireDialog } from './PrepareQuestionnaireDialog';
 import { ShareQuestionnaireDialog } from './ShareQuestionnaireDialog';
 import { ImpactPreview, ResponseReviewDrawer } from './ResponseReviewDrawer';
-import { DASH, OWNER, REVIEW, byNewest, chip, openQuestionnaire, routeDecisions, subtle, words, type Item } from './model';
+import { DASH, OWNER, REVIEW, adaptiveDisabledReason, adaptiveRecommendationTitle, byNewest, chip, openQuestionnaire, routeDecisions, standardPreparationDisabledReason, subtle, words, type Item } from './model';
 
 function Section({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
   return <section className={card}><h3 className="mb-3 flex items-center gap-2 font-display text-xl text-primary-dark">{icon}{title}</h3>{children}</section>;
@@ -62,7 +63,7 @@ function QuestionnaireHistory({ job, onInspect }: { job: Job; onInspect: (id: st
 }
 
 export function QuestionsTab({ project, base }: { project: Project; base: string }) {
-  const { job, canWrite, phase, busy } = project;
+  const { job, canWrite, phase, busy, stale, blocked, wait } = project;
   const items = useMemo(() => (job ? routeDecisions(job) : []), [job]);
   const current = job ? openQuestionnaire(job) : null;
   const [selected, setSelected] = useState<string[]>([]);
@@ -104,8 +105,8 @@ export function QuestionsTab({ project, base }: { project: Project; base: string
     [counts && counts.stale ? `Responses awaiting review (${counts.stale} stale)` : 'Responses awaiting review', show(counts?.actionable ?? 0)],
     ['Resolved decisions', show(active.filter((t) => eff(t.id, t.state) === 'resolved').length)],
   ];
-  const canPrepare = canWrite && !current && eligible.length > 0;
-  const hint = !job ? 'Available once the project loads.' : current ? 'Revoke the open questionnaire before preparing another.' : !eligible.length ? 'No client-eligible questions right now.' : '';
+  const prepareReason = standardPreparationDisabledReason(job, canWrite, busy, eligible.length, stale, blocked, wait);
+  const canPrepare = !prepareReason;
   const status = !job ? `Questionnaire ${DASH}` : current ? `Questionnaire ${current.status}${currentStale ? ', stale' : ''}` : 'No open questionnaire';
   const responseFor = (testId: string) => awaiting.find((r) => job?.questionnaires.find((q) => q.id === r.questionnaireId)?.questions.some((q) => q.testIds.includes(testId)));
 
@@ -155,8 +156,8 @@ export function QuestionsTab({ project, base }: { project: Project; base: string
         </div>
         <div className="flex flex-col items-start gap-2 sm:items-end">
           <span className={chip}>{status}</span>
-          <button type="button" className={`${button} inline-flex items-center gap-2`} disabled={!canPrepare} onClick={() => setPreparing(true)}><Send aria-hidden className="h-4 w-4" />Prepare questionnaire</button>
-          {hint && <p className="text-xs text-ink-muted">{hint}</p>}
+          <button type="button" className={`${button} inline-flex items-center gap-2`} disabled={!canPrepare} aria-describedby={!canPrepare ? 'prepare-questionnaire-reason' : undefined} onClick={() => setPreparing(true)}><Send aria-hidden className="h-4 w-4" />Prepare questionnaire</button>
+          {!canPrepare && <p id="prepare-questionnaire-reason" className="max-w-xs text-xs text-ink-muted">{prepareReason}</p>}
         </div>
       </div>
     </section>
@@ -165,12 +166,13 @@ export function QuestionsTab({ project, base }: { project: Project; base: string
       {prepareNotice && <p role="alert" className="mb-2 rounded-lg bg-status-warning-surface p-2 text-sm text-status-warning">{prepareNotice}</p>}
       {planError && <p role="alert" className="text-sm text-status-warning">{planError}</p>}
       {!plan && !planError && <p className="text-sm text-ink-muted">Loading compiler plan…</p>}
-      {plan && <>
-        <p className="text-sm text-ink-muted">Compiler scope revision {plan.scopeRevision}. Next round {plan.nextRoundNumber}. {plan.canPublishNext ? 'A next round is available.' : 'The compiler does not currently allow another round.'}</p>
+      {plan && job && <>
+        <p className="text-sm text-ink-muted">Compiler scope revision {plan.scopeRevision}. Next round {plan.nextRoundNumber}. {plan.canPublishNext ? 'A next round is available.' : adaptiveDisabledReason(plan, job)}</p>
         <ol aria-label="Clarification round history" className="mt-3 space-y-2">{plan.rounds.map((round) => <li key={round.questionnaireId} className="rounded-lg border border-line p-2 text-sm">Round {round.roundNumber}: <span className="capitalize">{round.status}</span>; response {round.responseState ?? 'none'}; scope revision {round.scopeRevision}; {formatAbsolute(round.createdAt)}</li>)}</ol>
         <ul className="mt-3 space-y-3">{plan.recommendations.map((rec) => <li key={rec.testId} className="rounded-lg border border-line p-3">
-          <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={adaptiveIds.includes(rec.testId)} disabled={!plan.canPublishNext || (!adaptiveIds.includes(rec.testId) && adaptiveIds.length >= 3)} onChange={(e) => setAdaptiveIds((ids) => e.target.checked ? [...ids, rec.testId] : ids.filter((id) => id !== rec.testId))}/><span><strong>{rec.testId}</strong> — {rec.explanation}{rec.blocking ? ' (blocking)' : ''}</span></label>
-          {rec.question.kind === 'choice' && <p className="ml-6 text-xs text-ink-muted">Options: {rec.question.options.map((option) => option.label).join(' / ')}</p>}
+          <label className="flex min-h-11 items-start gap-3 text-sm"><input type="checkbox" className="mt-1 size-5 shrink-0" checked={adaptiveIds.includes(rec.testId)} disabled={!plan.canPublishNext || (!adaptiveIds.includes(rec.testId) && adaptiveIds.length >= LIMITS.questions)} onChange={(e) => setAdaptiveIds((ids) => e.target.checked ? [...ids, rec.testId] : ids.filter((id) => id !== rec.testId))}/><span className="min-w-0"><strong className="break-words">{adaptiveRecommendationTitle(rec.question.wording)}</strong><span> — {rec.explanation}{rec.blocking ? ' (blocking)' : ''}</span></span></label>
+          {rec.question.kind === 'choice' && <p className="ml-8 break-words text-xs text-ink-muted">Options: {rec.question.options.map((option) => option.label).join(' / ')}</p>}
+          <details className="ml-8 mt-1 text-xs text-ink-muted"><summary className="min-h-11 cursor-pointer py-2">Technical details</summary><code className="break-all">{rec.testId}</code></details>
         </li>)}</ul>
         <button type="button" className={`${button} mt-3`} disabled={!canWrite || !plan.canPublishNext || !adaptiveIds.length} onClick={beginNextPreview}>Review replacement preview</button>
       </>}
@@ -246,8 +248,8 @@ export function QuestionsTab({ project, base }: { project: Project; base: string
       {prepareNotice && <p role="alert" className="mb-2 rounded-lg bg-status-warning-surface p-2 text-sm text-status-warning">{prepareNotice}</p>}
       {!preparationCurrent && <div role="alert" className="mb-3 rounded-lg border border-status-warning-border bg-status-warning-surface p-3 text-sm text-status-warning">This preparation is stale because the project, plan, questionnaire, response state or selection changed. Nothing was published. Close this preview, review current recommendations, and prepare again.</div>}
       <p className="text-sm text-ink-muted">This will replace questionnaire {shortId(prepared.previousQuestionnaireId)} using the compiler-approved selection below. Existing rounds remain in history. The existing requirement identity is not changed.</p>
-      <ul className="my-3 ml-4 list-disc text-sm">{prepared.selectedTestIds.map((id) => { const rec = plan.recommendations.find((r) => r.testId === id); return <li key={id}>{id}: {rec?.explanation ?? 'No longer recommended'}</li>; })}</ul>
-      <p className="mb-3 text-xs text-ink-muted">Scope revision {prepared.scopeRevision}; questionnaire identity {prepared.previousQuestionnaireId}. Current plan eligibility: {String(plan.canPublishNext)}.</p>
+      <ul className="my-3 ml-4 list-disc text-sm">{prepared.selectedTestIds.map((id) => { const rec = plan.recommendations.find((r) => r.testId === id); return <li key={id}><span className="break-words">{adaptiveRecommendationTitle(rec?.question.wording ?? '')}</span>: {rec?.explanation ?? 'No longer recommended'}{rec && <details className="mt-1 text-xs text-ink-muted"><summary className="min-h-11 cursor-pointer py-2">Technical details</summary><code className="break-all">{rec.testId}</code></details>}</li>; })}</ul>
+      <p className="mb-3 text-xs text-ink-muted">Prepared for scope revision {prepared.scopeRevision}. The prior questionnaire identity is retained internally for server-side validation.</p>
       <button type="button" className={button} disabled={!preparationCurrent || !canWrite || busy || publishingNext} onClick={() => void publishNext()}>{publishingNext ? 'Publishing…' : 'Confirm and publish replacement'}</button>
       <button type="button" className={`${subtle} ml-2`} onClick={() => setPrepared(null)}>Cancel</button>
     </Modal>}

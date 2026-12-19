@@ -1,4 +1,5 @@
 import type { ClarificationPlan, Job } from '@/lib/contracts/schemas';
+import { LIMITS } from '@/lib/contracts/protocol';
 
 export type RequestGeneration = { current: number };
 export function beginPlanRequest(generation: RequestGeneration): number { return ++generation.current; }
@@ -21,7 +22,7 @@ export function clarificationResponseIdentity(job: Job): string {
 }
 export function createPreparedClarification(job: Job, plan: ClarificationPlan, selectedTestIds: string[]): PreparedClarification | null {
   const currentQuestionnaire = job.questionnaires.find((q) => q.status !== 'revoked');
-  if (!plan.canPublishNext || !plan.currentQuestionnaireId || currentQuestionnaire?.id !== plan.currentQuestionnaireId || plan.scopeRevision !== job.scopeRevision || !selectedTestIds.length || selectedTestIds.length > 3 ||
+  if (!plan.canPublishNext || !plan.currentQuestionnaireId || currentQuestionnaire?.id !== plan.currentQuestionnaireId || plan.scopeRevision !== job.scopeRevision || !selectedTestIds.length || selectedTestIds.length > LIMITS.questions ||
     new Set(selectedTestIds).size !== selectedTestIds.length || selectedTestIds.some((id) => !plan.recommendations.some((r) => r.testId === id))) return null;
   return { jobId: job.id, scopeRevision: plan.scopeRevision, previousQuestionnaireId: plan.currentQuestionnaireId,
     selectedTestIds: [...selectedTestIds], planIdentity: clarificationPlanIdentity(plan), responseIdentity: clarificationResponseIdentity(job) };

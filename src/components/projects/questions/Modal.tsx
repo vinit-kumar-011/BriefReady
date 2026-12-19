@@ -1,13 +1,15 @@
 'use client';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { showNativeDialog } from '@/lib/brief/native-dialog';
 
 export function Modal({ title, onClose, children, drawer = false }: { title: string; onClose: () => void; children: ReactNode; drawer?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
-    const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
-    return () => { if (dialog?.open) dialog.close(); };
+    // Do not close the native dialog in effect cleanup. React Strict Mode replays
+    // effects in development; close() queues a native close event which can then
+    // call onClose and reset the parent state immediately after the replay.
+    showNativeDialog(ref.current);
   }, []);
   return <dialog ref={ref} onClose={onClose} aria-labelledby={titleId} className={drawer
     ? 'br-motion-dialog m-0 ml-auto h-dvh max-h-dvh w-[min(100vw,44rem)] max-w-none overscroll-contain overflow-y-auto bg-surface p-5 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-pop backdrop:bg-black/50'
