@@ -1,7 +1,7 @@
 import { ClarificationPlan, Recommendation, RoundSummary, type ClarificationPlan as Plan, type ReasonCode, type State } from '@/lib/contracts/schemas';
 import { referenceCompiler } from '@/lib/contracts/reference-compiler';
 import { included, nextQuestions, publishQuestion } from '@/lib/contracts/templates';
-import type { QuestionnaireRow, ResponseRow } from '@/lib/backend/repository';
+import type { EventRow, QuestionnaireRow, ResponseRow } from '@/lib/backend/repository';
 
 const reasonOrder: ReasonCode[] = ['blocking_decision','open_decision','booking_confirmation','online_payment_selected','explicit_payment_requirement','booking_and_payment_active','requirement_completion','scope_boundary'];
 function recommendationReasons(state: State, test: State['tests'][number]): { codes: ReasonCode[]; explanation: string } {
@@ -36,8 +36,25 @@ function recommendationReasons(state: State, test: State['tests'][number]): { co
   return { codes: ordered, explanation: explanations[preferred] };
 }
 
+/** Acceptance provenance is the response_accepted audit event emitted by the trusted SQL RPC
+ * after br_review increments scope_revision. Match response identity and resulting revision exactly.
+ */
+export function hasCurrentAcceptanceProvenance(args: {
+  ownerId: string; jobId: string; scopeRevision: number; questionnaire: QuestionnaireRow;
+  response: ResponseRow | undefined; events: EventRow[];
+}): boolean {
+  if (!args.response || args.response.review_state !== 'accepted' || args.questionnaire.job_id !== args.jobId ||
+      args.questionnaire.scope_revision >= args.scopeRevision || args.questionnaire.revoked_at !== null) return false;
+  return args.events.some((event) => {
+    const payload = event.payload as Record<string, unknown> | null;
+    return event.job_id === args.jobId && event.actor_id === args.ownerId && event.actor_kind === 'owner' &&
+      event.type === 'response_accepted' && event.scope_revision === args.scopeRevision &&
+      payload?.responseId === args.response!.id;
+  });
+}
+
 export function createClarificationPlan(args: {
-  jobId: string; scopeRevision: number; state: State; questionnaires: QuestionnaireRow[]; responses: ResponseRow[];
+  ownerId: string; jobId: string; scopeRevision: number; state: State; questionnaires: QuestionnaireRow[]; responses: ResponseRow[]; events: EventRow[];
 }): Plan {
   const canonicalState = referenceCompiler.deriveTests(args.jobId, args.state);
   const canonicalQuestions = nextQuestions(canonicalState);
@@ -62,7 +79,11 @@ export function createClarificationPlan(args: {
   if (currentRows.length > 1) throw new Error('Invalid non-revoked questionnaire state');
   const current = currentRows[0];
   const response = current ? responses.get(current.id) : undefined;
-  const canPublishNext = Boolean(current && current.scope_revision === args.scopeRevision && response && (response.review_state === 'accepted' || response.review_state === 'reopened') && candidates.length > 0);
+  const continuationEligible = Boolean(current && response && (
+    response.review_state === 'reopened' && current.scope_revision === args.scopeRevision ||
+    hasCurrentAcceptanceProvenance({ ownerId: args.ownerId, jobId: args.jobId, scopeRevision: args.scopeRevision, questionnaire: current, response, events: args.events })
+  ));
+  const canPublishNext = continuationEligible && candidates.length > 0;
   return ClarificationPlan.parse({
     scopeRevision: args.scopeRevision,
     nextRoundNumber: ordered.length + 1,

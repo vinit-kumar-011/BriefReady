@@ -16,13 +16,14 @@ import { publishNext } from '../src/lib/backend/clarification';
 const ownerId = '00000000-0000-4000-8000-000000000099';
 const previousId = fixture.accepted.questionnaires[0].id;
 const jobRow = { id: fixture.accepted.id, owner_id: ownerId, title: fixture.accepted.title, scope_revision: fixture.accepted.scopeRevision, doc_revision: fixture.accepted.docRevision, state: fixture.accepted.state, presentation: fixture.accepted.presentation, compiled_at: fixture.accepted.compiledAt, created_at: fixture.accepted.updatedAt, updated_at: fixture.accepted.updatedAt };
-const qRow = { id: previousId, job_id: jobRow.id, token_hash: 'b'.repeat(64), scope_revision: fixture.accepted.scopeRevision, questions: [{ ...fixture.publishedQuestion, optionMappings: fixture.publishedQuestion.optionMappings }], revoked_at: null, created_at: fixture.accepted.questionnaires[0].createdAt };
+const qRow = { id: previousId, job_id: jobRow.id, token_hash: 'b'.repeat(64), scope_revision: fixture.accepted.scopeRevision - 1, questions: [{ ...fixture.publishedQuestion, optionMappings: fixture.publishedQuestion.optionMappings }], revoked_at: null, created_at: fixture.accepted.questionnaires[0].createdAt };
 const responseRow = { id: fixture.accepted.responses[0].id, questionnaire_id: previousId, answers: fixture.accepted.responses[0].answers, application_results: fixture.accepted.responses[0].applicationResults, review_state: 'accepted', submitted_at: fixture.accepted.responses[0].submittedAt, reviewed_at: fixture.accepted.responses[0].reviewedAt };
+const acceptanceEvent = { id: '00000000-0000-4000-8000-000000000077', job_id: jobRow.id, actor_id: ownerId, actor_kind: 'owner', type: 'response_accepted', summary: 'Response reviewed', payload: { responseId: fixture.accepted.responses[0].id }, scope_revision: fixture.accepted.scopeRevision, doc_revision: fixture.accepted.docRevision, created_at: fixture.accepted.updatedAt };
 const input = (selectedTestIds: string[]) => ({ expectedScopeRevision: fixture.accepted.scopeRevision, previousQuestionnaireId: previousId, selectedTestIds, confirmReplace: true as const });
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.snapshot.mockResolvedValue({ job: jobRow, questionnaires: [qRow], responses: [responseRow], events: [] });
+  mocks.snapshot.mockResolvedValue({ job: jobRow, questionnaires: [qRow], responses: [responseRow], events: [acceptanceEvent] });
   mocks.buildDto.mockReturnValue(fixture.accepted); mocks.compile.mockReturnValue(fixture.accepted.compile);
   mocks.rpc.mockResolvedValue('00000000-0000-4000-8000-000000000010'); mocks.getDto.mockResolvedValue(fixture.accepted);
   mocks.hash.mockReturnValue('c'.repeat(64));
@@ -43,6 +44,15 @@ describe('guided atomic publication service', () => {
     }));
     expect(JSON.stringify(mocks.rpc.mock.calls)).not.toContain('fixed-one-time-token');
   });
+  it('requires acceptance provenance tied to this response and current resulting revision', async () => {
+    const selectedId = fixture.accepted.state.tests.find((test) => test.key === 'payments.amount')!.id;
+    mocks.snapshot.mockResolvedValueOnce({ job: jobRow, questionnaires: [qRow], responses: [responseRow], events: [{ ...acceptanceEvent, payload: { responseId: '00000000-0000-4000-8000-000000000099' } }] });
+    await expect(publishNext(ownerId, jobRow.id, input([selectedId]))).rejects.toMatchObject({ code: 'INVALID_STATE' });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    mocks.snapshot.mockResolvedValueOnce({ job: jobRow, questionnaires: [qRow], responses: [responseRow], events: [{ ...acceptanceEvent, scope_revision: fixture.accepted.scopeRevision - 1 }] });
+    await expect(publishNext(ownerId, jobRow.id, input([selectedId]))).rejects.toMatchObject({ code: 'INVALID_STATE' });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
   it('supports three unique eligible tests in one publication', async () => {
     const selected = fixture.accepted.state.tests.filter((test) => test.active && test.state === 'unresolved' && test.owner !== 'freelancer').slice(0, 3);
     const result = await publishNext(ownerId, jobRow.id, input(selected.map((test) => test.id)));
@@ -61,7 +71,7 @@ describe('guided atomic publication service', () => {
     await expect(publishNext(ownerId, jobRow.id, input(['bad-id']))).rejects.toMatchObject({ code: 'INVALID_STATE' });
     await expect(publishNext(ownerId, jobRow.id, { ...input([fixture.accepted.state.tests.find((t) => t.active && t.state === 'unresolved')!.id]), confirmReplace: false } as never)).rejects.toBeDefined();
     expect(mocks.rpc).not.toHaveBeenCalled();
-    mocks.snapshot.mockResolvedValueOnce({ job: { ...jobRow, scope_revision: 5 }, questionnaires: [qRow], responses: [responseRow], events: [] });
+    mocks.snapshot.mockResolvedValueOnce({ job: { ...jobRow, scope_revision: 5 }, questionnaires: [qRow], responses: [responseRow], events: [acceptanceEvent] });
     mocks.revisionConflict.mockRejectedValueOnce(new Error('revision conflict'));
     await expect(publishNext(ownerId, jobRow.id, input([fixture.accepted.state.tests.find((t) => t.active && t.state === 'unresolved')!.id]))).rejects.toThrow();
     expect(mocks.rpc).not.toHaveBeenCalled();
@@ -75,7 +85,8 @@ describe('guided atomic publication service', () => {
     ['no response', [], null],
     ['unreviewed', [qRow], { ...responseRow, review_state: 'submitted' }],
     ['revoked', [{ ...qRow, revoked_at: '2026-12-15T00:00:00Z' }], responseRow],
-    ['stale scope', [{ ...qRow, scope_revision: fixture.accepted.scopeRevision - 1 }], responseRow],
+    ['missing acceptance provenance', [qRow], responseRow],
+    ['stale scope', [{ ...qRow, scope_revision: fixture.accepted.scopeRevision - 2 }], responseRow],
   ])('does not publish if previous questionnaire is %s', async (_label, questions, response) => {
     mocks.snapshot.mockResolvedValueOnce({ job: jobRow, questionnaires: questions, responses: response ? [response] : [], events: [] });
     const eligibleId = fixture.accepted.state.tests.find((test) => test.active && test.state === 'unresolved')!.id;

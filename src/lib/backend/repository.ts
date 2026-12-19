@@ -71,12 +71,13 @@ async function loadChildren(jobId: string) {
   return { questionnaires: qs.data ?? [], responses, events: ev.data ?? [] };
 }
 
-const fingerprint = (job: JobRow, responses: ResponseRow[], questionnaires: QuestionnaireRow[]) =>
+const fingerprint = (job: JobRow, responses: ResponseRow[], questionnaires: QuestionnaireRow[], events: EventRow[]) =>
   JSON.stringify([
     job.scope_revision,
     job.doc_revision,
-    questionnaires.map((q) => [q.id, q.revoked_at]).sort(),
+    questionnaires.map((q) => [q.id, q.revoked_at, q.scope_revision]).sort(),
     responses.map((r) => [r.id, r.review_state]).sort(),
+    events.map((e) => [e.id, e.type, e.scope_revision, e.actor_id, e.payload]).sort(),
   ]);
 
 /**
@@ -90,8 +91,8 @@ export async function loadOwnedSnapshot(ownerId: string, jobId: string): Promise
     const again = await loadOwnedJobRow(ownerId, jobId);
     const recheck = await loadChildren(jobId);
     if (
-      fingerprint(job, children.responses, children.questionnaires) ===
-      fingerprint(again, recheck.responses, recheck.questionnaires)
+      fingerprint(job, children.responses, children.questionnaires, children.events) ===
+      fingerprint(again, recheck.responses, recheck.questionnaires, recheck.events)
     ) {
       return { job: again, ...recheck };
     }

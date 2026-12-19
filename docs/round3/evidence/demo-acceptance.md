@@ -4,7 +4,7 @@ This is a procedural plan, not a claim that this journey was run. No live AI cal
 
 ## Preflight (before recording)
 
-1. Ensure the chosen test deployment has verified Supabase/Auth configuration, correct `APP_URL`, both migrations, Gemini model access/quota, and a working baseline-list GET. The observed baseline-history 500 must be resolved and retested first if the recording includes Version Intelligence.
+1. Ensure the chosen test deployment has verified Supabase/Auth configuration, correct `APP_URL`, Round 2/Round 3 migrations plus `202612180002_adaptive_acceptance_provenance.sql`, Gemini model access/quota, and a working baseline-list GET. The observed baseline-history 500 must be resolved and retested first if the recording includes Version Intelligence.
 2. Use a new synthetic salon website project created through the actual UI. Do not seed production fake data or directly insert rows. Keep a separate browser profile/context for the prospective client.
 3. Open browser DevTools console/network locally. Confirm no 500s, auth errors, stale project state, or request bodies containing unintended secrets. Do not record tokens, cookies, service credentials, source photos containing personal data, or private error payloads.
 4. Keep owner controls visible and narrate that model output is only a candidate; all requirements and decisions require human review.

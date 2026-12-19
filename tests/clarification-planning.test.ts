@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { JobState } from '../src/lib/contracts/schemas';
 import { deriveTests } from '../src/lib/contracts/templates';
 import { createClarificationPlan, canonicalQuestionsForSelectedTests } from '../src/lib/compiler/round3/clarification';
-import type { QuestionnaireRow, ResponseRow } from '../src/lib/backend/repository';
+import type { EventRow, QuestionnaireRow, ResponseRow } from '../src/lib/backend/repository';
 import fixture from './bloom-salon.json';
 
 const q = (id: string, at: string, revision = 0, revoked: string | null = null) => ({
@@ -14,7 +14,9 @@ const r = (questionnaireId: string, reviewState: 'submitted'|'accepted'|'reopene
 }) as ResponseRow;
 const initialState = JobState.parse(fixture.initial.state);
 const acceptedState = JobState.parse(fixture.accepted.state);
-const plan = (questionnaires: QuestionnaireRow[] = [], responses: ResponseRow[] = [], state = initialState) => createClarificationPlan({ jobId: fixture.jobId, scopeRevision: 0, state, questionnaires, responses });
+const ownerId = '00000000-0000-4000-8000-000000000099';
+const plan = (questionnaires: QuestionnaireRow[] = [], responses: ResponseRow[] = [], state = initialState, scopeRevision = 0, events: EventRow[] = []) => createClarificationPlan({ ownerId, jobId: fixture.jobId, scopeRevision, state, questionnaires, responses, events });
+const acceptEvent = (jobId: string, responseId: string, scopeRevision: number) => ({ id: '00000000-0000-4000-8000-000000000077', job_id: jobId, actor_id: ownerId, actor_kind: 'owner', type: 'response_accepted', summary: 'Response reviewed', payload: { responseId }, scope_revision: scopeRevision, doc_revision: 0, created_at: '2026-12-02T00:00:00.000Z' }) as EventRow;
 
 describe('deterministic clarification planning', () => {
   it('returns no publication history and canonical top-three question order', () => {
@@ -36,12 +38,22 @@ describe('deterministic clarification planning', () => {
     expect(result.rounds[0].responseState).toBe('submitted');
     expect(result.nextRoundNumber).toBe(4);
   });
-  it.each(['submitted','accepted','reopened'] as const)('allows guided next only for terminal reviewed state: %s', (reviewState) => {
+  it.each(['submitted','accepted','reopened'] as const)('requires provenance-aware lifecycle for reviewed state: %s', (reviewState) => {
     const current = q('00000000-0000-4000-8000-000000000004', '2026-12-02T00:00:00.000Z');
     const result = plan([current], [r(current.id, reviewState)]);
     expect(result.currentQuestionnaireId).toBe(current.id);
     expect(result.currentResponseState).toBe(reviewState);
-    expect(result.canPublishNext).toBe(reviewState === 'accepted' || reviewState === 'reopened');
+    expect(result.canPublishNext).toBe(reviewState === 'reopened');
+  });
+  it('unlocks accepted continuation only from the exact immutable acceptance event at current revision', () => {
+    const current = q('00000000-0000-4000-8000-000000000005', '2026-12-02T00:00:00.000Z', 3);
+    const response = r(current.id, 'accepted');
+    const acceptedAtCurrentRevision = acceptEvent(fixture.jobId, response.id, 4);
+    expect(plan([current], [response], acceptedState, 4, [acceptedAtCurrentRevision]).canPublishNext).toBe(true);
+    expect(plan([current], [response], acceptedState, 5, [acceptedAtCurrentRevision]).canPublishNext).toBe(false);
+    expect(plan([current], [response], acceptedState, 4, []).canPublishNext).toBe(false);
+    expect(plan([current], [response], acceptedState, 4, [acceptEvent(fixture.jobId, '00000000-0000-4000-8000-000000000088', 4)]).canPublishNext).toBe(false);
+    expect(plan([current], [response], acceptedState, 4, [{ ...acceptedAtCurrentRevision, actor_id: '00000000-0000-4000-8000-000000000098' } as EventRow]).canPublishNext).toBe(false);
   });
   it('does not guide publication without a response, with revoked current link, or from stale-scope link', () => {
     const current = q('00000000-0000-4000-8000-000000000005', '2026-12-02T00:00:00.000Z');

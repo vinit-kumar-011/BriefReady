@@ -1,5 +1,5 @@
 -- Disposable Supabase PostgreSQL integration test. Run as postgres after the full
--- historical migration chain and 202612180001_round3.sql; the transaction rolls back.
+-- historical migration chain, 202612180001_round3.sql, and 202612180002_adaptive_acceptance_provenance.sql; rolls back.
 begin;
 insert into auth.users(id, aud, role, email)
   values ('f1000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'round3-stage2-test@example.invalid')
@@ -98,7 +98,7 @@ begin
   insert into public.questionnaires(id, job_id, token_hash, scope_revision, questions)
     values (v_q, v_job, repeat('a', 64), 0, '[{"id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","testIds":["test"],"wording":"Confirm?","kind":"choice","options":[],"optionMappings":{}}]');
   insert into public.responses(questionnaire_id, answers, review_state, reviewed_at)
-    values (v_q, '[{"questionId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","optionId":"yes"}]', 'accepted', now());
+    values (v_q, '[{"questionId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","optionId":"yes"}]', 'reopened', now());
   v_next := public.br_publish_next(v_owner, v_job, 0, v_q, repeat('b', 64),
     '[{"id":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","testIds":["test-2"],"wording":"Next?","kind":"choice","options":[]}]');
   if v_next is null then raise exception 'replacement did not return id'; end if;
@@ -106,7 +106,7 @@ begin
   if (select count(*) from public.questionnaires where job_id = v_job and revoked_at is null) <> 1 then raise exception 'active questionnaire invariant broken'; end if;
   if (select scope_revision from public.jobs where id = v_job) <> 0 or (select doc_revision from public.jobs where id = v_job) <> 20 then raise exception 'publication changed a job revision'; end if;
   insert into public.responses(questionnaire_id, answers, review_state, reviewed_at)
-    values (v_next, '[{"questionId":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","optionId":"yes"}]', 'accepted', now());
+    values (v_next, '[{"questionId":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","optionId":"yes"}]', 'reopened', now());
 
   -- A uniqueness failure after revocation must roll the revocation/event back.
   begin
@@ -159,4 +159,66 @@ begin
   end;
 end;
 $$;
+-- Real persisted accepted lifecycle: publish at R, submit, call br_review (which
+-- atomically increments the job and emits response_accepted at R+1), then replace.
+do $$
+declare
+  v_owner uuid := 'f1000000-0000-4000-8000-000000000001';
+  v_job uuid := 'f2000000-0000-4000-8000-000000000002';
+  v_q uuid;
+  v_r uuid;
+  v_next uuid;
+  v_questions jsonb := '[{"id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","testIds":["canonical-test"],"wording":"Choose?","kind":"choice","options":[{"id":"yes","label":"Yes"}],"optionMappings":{"yes":[]}}]';
+  v_next_questions jsonb := '[{"id":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","testIds":["next-canonical-test"],"wording":"Next?","kind":"choice","options":[],"optionMappings":{}}]';
+  v_state jsonb;
+begin
+  insert into public.jobs(id, owner_id, title) values (v_job, v_owner, 'Accepted lifecycle test');
+  v_q := public.br_publish(v_owner, v_job, 0, repeat('h',64), v_questions);
+  v_r := public.br_submit(repeat('h',64), '[{"questionId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","optionId":"yes"}]');
+  select state into v_state from public.jobs where id=v_job;
+  perform public.br_review(v_owner, v_job, v_r, 0, 'accept', v_state, '[{"questionId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","outcome":"applied"}]');
+  if (select scope_revision from public.jobs where id=v_job) <> 1 then raise exception 'br_review did not advance revision'; end if;
+  if (select scope_revision from public.questionnaires where id=v_q) <> 0 then raise exception 'questionnaire issuance revision was rewritten'; end if;
+  if not exists(select 1 from public.events where job_id=v_job and type='response_accepted' and scope_revision=1 and payload->>'responseId'=v_r::text and actor_id=v_owner) then raise exception 'authoritative acceptance event missing'; end if;
+  begin
+    perform public.br_publish_next(v_owner, v_job, null, v_q, repeat('i',64), v_next_questions);
+    raise exception 'null expected revision accepted';
+  exception when others then
+    if sqlerrm = 'null expected revision accepted' then raise; end if;
+    if sqlerrm <> 'VALIDATION_ERROR' then raise; end if;
+  end;
+  if (select revoked_at from public.questionnaires where id=v_q) is not null then raise exception 'null-revision rejection partially revoked link'; end if;
+  v_next := public.br_publish_next(v_owner, v_job, 1, v_q, repeat('i',64), v_next_questions);
+  if (select revoked_at is null from public.questionnaires where id=v_q) then raise exception 'accepted prior questionnaire not replaced'; end if;
+  if (select scope_revision from public.questionnaires where id=v_next) <> 1 then raise exception 'next publication not issued at current scope'; end if;
+  if not exists(select 1 from public.responses where id=v_r and review_state='accepted') then raise exception 'accepted response history lost'; end if;
+end;
+$$;
+
+-- Intervening revision invalidates otherwise genuine acceptance; rejected call is atomic.
+do $$
+declare
+  v_owner uuid := 'f1000000-0000-4000-8000-000000000001';
+  v_job uuid := 'f2000000-0000-4000-8000-000000000003';
+  v_q uuid;
+  v_r uuid;
+  v_state jsonb;
+begin
+  insert into public.jobs(id, owner_id, title) values (v_job, v_owner, 'Stale acceptance test');
+  v_q := public.br_publish(v_owner, v_job, 0, repeat('j',64), '[{"id":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","testIds":["canonical"],"wording":"Choose?","kind":"choice","options":[{"id":"yes","label":"Yes"}],"optionMappings":{"yes":[]}}]');
+  v_r := public.br_submit(repeat('j',64), '[{"questionId":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","optionId":"yes"}]');
+  select state into v_state from public.jobs where id=v_job;
+  perform public.br_review(v_owner, v_job, v_r, 0, 'accept', v_state, '[{"questionId":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","outcome":"applied"}]');
+  update public.jobs set scope_revision=scope_revision+1 where id=v_job;
+  begin
+    perform public.br_publish_next(v_owner, v_job, 2, v_q, repeat('k',64), '[{"id":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","testIds":["next"],"wording":"Next?","kind":"choice","options":[],"optionMappings":{}}]');
+    raise exception 'intervening scope revision did not invalidate acceptance';
+  exception when others then
+    if sqlerrm = 'intervening scope revision did not invalidate acceptance' then raise; end if;
+    if sqlerrm <> 'INVALID_STATE' then raise; end if;
+  end;
+  if (select revoked_at from public.questionnaires where id=v_q) is not null then raise exception 'rejected stale continuation partially revoked link'; end if;
+end;
+$$;
+
 rollback;

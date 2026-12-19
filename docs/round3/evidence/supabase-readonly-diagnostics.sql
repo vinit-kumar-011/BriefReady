@@ -2,7 +2,8 @@
 -- Safe for Supabase SQL Editor / psql with catalog access. Do not paste credentials or row data.
 -- This checks metadata only: no application tables are selected, changed, or exposed.
 -- Expected local migrations: 202612100001_contract.sql (Round 2 base) and
--- 202612180001_round3.sql (Round 3 additive baseline + adaptive RPCs).
+-- 202612180001_round3.sql (Round 3 additive baseline + adaptive RPCs) and
+-- 202612180002_adaptive_acceptance_provenance.sql (forward lifecycle correction).
 BEGIN;
 SET TRANSACTION READ ONLY;
 
@@ -22,6 +23,9 @@ BEGIN
       INTO r3 USING '202612180001';
     RAISE NOTICE 'Migration version 202612100001 (Round 2 base) recorded: %', r2;
     RAISE NOTICE 'Migration version 202612180001 (Round 3 additive) recorded: %', r3;
+    EXECUTE format('SELECT EXISTS (SELECT 1 FROM %s WHERE version::text = $1)', ledger)
+      INTO r3 USING '202612180002';
+    RAISE NOTICE 'Migration version 202612180002 (accepted-response provenance) recorded: %', r3;
   END IF;
 END
 $migration_check$;
@@ -110,6 +114,14 @@ SELECT e.signature, p.oid::regprocedure AS found_signature,
 FROM expected e
 LEFT JOIN pg_proc p ON p.oid = to_regprocedure(e.signature)
 ORDER BY e.signature;
+
+-- 5b) The new publication transaction must bind accepted continuation to the
+-- exact response id and the current resulting scope revision. Return booleans only.
+SELECT to_regprocedure('public.br_publish_next(uuid,uuid,integer,uuid,text,jsonb)') IS NOT NULL
+       AND position('response_accepted' in pg_get_functiondef(to_regprocedure('public.br_publish_next(uuid,uuid,integer,uuid,text,jsonb)'))) > 0
+       AND position('responseId' in pg_get_functiondef(to_regprocedure('public.br_publish_next(uuid,uuid,integer,uuid,text,jsonb)'))) > 0
+       AND position('e.scope_revision = j.scope_revision' in pg_get_functiondef(to_regprocedure('public.br_publish_next(uuid,uuid,integer,uuid,text,jsonb)'))) > 0
+       AS br_publish_next_has_acceptance_provenance_guard;
 
 -- 6) RLS policy metadata only. The shipped migrations intentionally define no
 -- direct client policies: application data is accessed via verified server routes

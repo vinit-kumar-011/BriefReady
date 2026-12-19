@@ -5,7 +5,7 @@ import { AppError } from './errors';
 import { buildJobDTO, compileState, parsePublished } from './dto';
 import { getJobDTO } from './jobs';
 import { loadOwnedSnapshot, parseState, revisionConflict, rpcPublishNext } from './repository';
-import { canonicalQuestionsForSelectedTests, createClarificationPlan } from '@/lib/compiler/round3/clarification';
+import { canonicalQuestionsForSelectedTests, createClarificationPlan, hasCurrentAcceptanceProvenance } from '@/lib/compiler/round3/clarification';
 import { hashToken, newToken, shareUrl } from './tokens';
 
 export async function getClarificationPlan(ownerId: string, jobId: string): Promise<ResultFor<'getClarificationPlan'>> {
@@ -20,7 +20,7 @@ export async function getClarificationPlan(ownerId: string, jobId: string): Prom
   }
   for (const response of snapshot.responses) if (!['submitted', 'accepted', 'reopened'].includes(response.review_state)) throw new AppError('UNSUPPORTED_STATE');
   try {
-    return createClarificationPlan({ jobId, scopeRevision: snapshot.job.scope_revision, state, questionnaires: snapshot.questionnaires, responses: snapshot.responses });
+    return createClarificationPlan({ ownerId, jobId, scopeRevision: snapshot.job.scope_revision, state, questionnaires: snapshot.questionnaires, responses: snapshot.responses, events: snapshot.events });
   } catch (error) {
     if (error instanceof AppError) throw error;
     throw new AppError('UNSUPPORTED_STATE');
@@ -34,9 +34,12 @@ export async function publishNext(ownerId: string, jobId: string, body: RequestF
   const previous = snapshot.questionnaires.find((questionnaire) => questionnaire.id === body.previousQuestionnaireId);
   if (!previous) throw new AppError('NOT_FOUND');
   const currentRows = snapshot.questionnaires.filter((questionnaire) => questionnaire.revoked_at === null);
-  if (currentRows.length !== 1 || currentRows[0].id !== previous.id || previous.scope_revision !== snapshot.job.scope_revision) throw new AppError('INVALID_STATE');
+  if (currentRows.length !== 1 || currentRows[0].id !== previous.id) throw new AppError('INVALID_STATE');
   const response = snapshot.responses.find((item) => item.questionnaire_id === previous.id);
-  if (!response || (response.review_state !== 'accepted' && response.review_state !== 'reopened')) throw new AppError('INVALID_STATE');
+  const continuationValid = response?.review_state === 'reopened'
+    ? previous.scope_revision === snapshot.job.scope_revision
+    : hasCurrentAcceptanceProvenance({ ownerId, jobId, scopeRevision: snapshot.job.scope_revision, questionnaire: previous, response, events: snapshot.events });
+  if (!continuationValid) throw new AppError('INVALID_STATE');
 
   const rawState = parseState(jobId, snapshot.job.state);
   buildJobDTO(snapshot, ownerId);
