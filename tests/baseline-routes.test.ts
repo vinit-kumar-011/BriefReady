@@ -1,0 +1,19 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import fixture from './bloom-salon.json';
+import { AppError } from '../src/lib/backend/errors';
+const mocks=vi.hoisted(()=>({owner:vi.fn(),list:vi.fn(),create:vi.fn(),compare:vi.fn(),connection:vi.fn()}));
+vi.mock('server-only',()=>({}));
+vi.mock('next/server',()=>({connection:mocks.connection,NextResponse:{json:(body:unknown,init?:ResponseInit)=>new Response(JSON.stringify(body),init)}}));
+vi.mock('@/lib/backend/auth',()=>({requireOwnerId:mocks.owner}));
+vi.mock('@/lib/backend/baselines',()=>({listBaselines:mocks.list,createBaseline:mocks.create,compareBaseline:mocks.compare}));
+import {GET,POST} from '../src/app/api/jobs/[id]/baselines/route';
+import {POST as COMPARE} from '../src/app/api/jobs/[id]/baselines/compare/route';
+const id=fixture.initial.id, owner='00000000-0000-4000-8000-000000000099', baselineId='00000000-0000-4000-8000-000000000011';
+const params=Promise.resolve({id});const headers={'X-BriefReady-Contract':'4.1.2',Origin:'https://app.test','Content-Type':'application/json'};
+const summary={id:baselineId,version:1,label:'Working baseline',scopeRevision:0,docRevision:0,createdAt:fixture.initial.updatedAt,verdict:fixture.initial.compile.verdict,includedCount:1,blockersCount:fixture.initial.compile.blockers.length,warningsCount:fixture.initial.compile.warnings.length};
+beforeEach(()=>{vi.clearAllMocks();vi.stubEnv('APP_URL','https://app.test');mocks.connection.mockResolvedValue(undefined);mocks.owner.mockResolvedValue(owner);mocks.list.mockResolvedValue([summary]);mocks.create.mockResolvedValue(summary);mocks.compare.mockResolvedValue({baseline:summary,currentScopeRevision:0,currentDocRevision:0,currentVerdict:fixture.initial.compile.verdict,currentBlockers:fixture.initial.compile.blockers,currentWarnings:fixture.initial.compile.warnings,presentationChanged:false,requirementChanges:[],pendingCurrent:[],provenanceChangedIds:[],testChanges:[],potentialScopeExpansion:false});});
+describe('baseline HTTP handlers',()=>{
+ it('authenticates list, returns summary-only data and no-store 200',async()=>{const r=await GET(new Request(`https://app.test/api/jobs/${id}/baselines`,{headers}),{params});expect(r.status).toBe(200);expect(r.headers.get('Cache-Control')).toBe('no-store');expect(await r.json()).toEqual({ok:true,contractVersion:'4.1.2',data:[summary]});expect(mocks.list).toHaveBeenCalledWith(owner,id);});
+ it('enforces strict POST body and same origin for creation, responds 201',async()=>{const body={expectedScopeRevision:0,expectedDocRevision:0,label:'Working baseline',acknowledgeUnresolved:true};const r=await POST(new Request(`https://app.test/api/jobs/${id}/baselines`,{method:'POST',headers,body:JSON.stringify(body)}),{params});expect(r.status).toBe(201);expect(mocks.create).toHaveBeenCalledWith(owner,id,body);const invalid=await POST(new Request(`https://app.test/api/jobs/${id}/baselines`,{method:'POST',headers:{...headers,Origin:'https://evil.test'},body:JSON.stringify(body)}),{params});expect(invalid.status).toBe(400);const strict=await POST(new Request(`https://app.test/api/jobs/${id}/baselines`,{method:'POST',headers,body:JSON.stringify({...body,extra:true})}),{params});expect(strict.status).toBe(400);expect(mocks.create).toHaveBeenCalledTimes(1);});
+ it('compares with validated request, standard 200 envelope and rejects unauthenticated requests',async()=>{const body={baselineId,expectedScopeRevision:0,expectedDocRevision:0};const r=await COMPARE(new Request(`https://app.test/api/jobs/${id}/baselines/compare`,{method:'POST',headers,body:JSON.stringify(body)}),{params});expect(r.status).toBe(200);expect((await r.json()).contractVersion).toBe('4.1.2');expect(mocks.compare).toHaveBeenCalledWith(owner,id,body);mocks.owner.mockRejectedValueOnce(new AppError('UNAUTHORIZED'));const denied=await GET(new Request(`https://app.test/api/jobs/${id}/baselines`,{headers}),{params});expect(denied.status).toBe(401);});
+});

@@ -50,11 +50,17 @@ export function useJobs() {
   }, []);
 
   useEffect(() => {
-    void load();
-    return () => {
-      latest.current += 1; // ignore any in-flight response after unmount
-    };
-  }, [load]);
+    const id = ++latest.current;
+    request('listJobs', {}, undefined).then((jobs) => {
+      if (id === latest.current) setState({ jobs, error: null, loading: false, loadedAt: Date.now(), retryAt: null });
+    }).catch((err: unknown) => {
+      if (id !== latest.current) return;
+      const error = classifyError(err);
+      const signedOut = error.kind === 'unauthorized';
+      setState((s) => ({ jobs: signedOut ? null : s.jobs, error, loading: false, loadedAt: signedOut ? null : s.loadedAt, retryAt: error.retryAfterSeconds ? Date.now() + error.retryAfterSeconds * 1000 : null }));
+    });
+    return () => { latest.current += 1; };
+  }, []);
 
   return { ...state, refresh: load };
 }

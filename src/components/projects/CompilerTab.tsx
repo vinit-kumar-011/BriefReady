@@ -79,7 +79,7 @@ export function CompilerTab({ project, base }: { project: Project; base: string 
               <p className="mt-1 text-xs capitalize text-primary-dark">{[r.category, r.status, r.reviewed ? 'reviewed' : 'needs review', r.disposition, r.featureKey, r.conflict && 'conflict', r.evidenceAmbiguous && 'ambiguous evidence', ...r.vagueTerms.map((v) => `vague: ${v}`), ...r.boundaryFlags.map(words)].filter(Boolean).join(', ')}</p>
               <div className="flex flex-wrap gap-3">
                 {(r.evidence.length ? r.evidence : r.evidenceCandidates).map((e, i, all) => <button key={`${e.sourceId}:${e.start}`} type="button" onClick={() => { setSpan(e); setFocus(r.id); }} className="min-h-11 text-sm font-semibold text-primary underline">{r.evidence.length ? 'View evidence' : 'View candidate'}{all.length > 1 ? ` ${i + 1}` : ''}</button>)}
-                <button type="button" disabled={!canWrite} onClick={() => setAction({ type: 'review', id: r.id })} className="min-h-11 text-sm font-semibold text-primary underline">{r.reviewed ? 'Edit reviewed scope' : 'Review requirement'}</button>
+                <button type="button" disabled={!canWrite} onClick={() => setAction({ type: 'review', id: r.id })} className="min-h-11 text-sm font-semibold text-primary underline">{r.reviewed ? 'Amend requirement' : 'Review requirement'}</button>
                 {!r.evidence.length && !r.evidenceCandidates.length && <span className="text-xs text-ink-muted">No evidence linked.</span>}
               </div>
             </li>)}

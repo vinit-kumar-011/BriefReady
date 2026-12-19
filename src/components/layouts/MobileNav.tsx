@@ -5,14 +5,14 @@ import { usePathname } from 'next/navigation';
 import { FileCheck2, Menu, X } from 'lucide-react';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 
-// Mobile top bar + slide-over drawer. The drawer body (sidebar content) is passed in as children.
+// Key the drawer state by route so history navigation resets it without a state-sync effect.
 export function MobileNav({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  return <MobileNavAtPath key={pathname}>{children}</MobileNavAtPath>;
+}
 
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
+function MobileNavAtPath({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (!open) return;

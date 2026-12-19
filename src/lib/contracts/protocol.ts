@@ -13,15 +13,27 @@ export const ROUTES = {
   patchJob: ['PATCH','/api/jobs/{id}'], publish: ['POST','/api/jobs/{id}/questions'],
   review: ['POST','/api/jobs/{id}/review'], revoke: ['POST','/api/jobs/{id}/revoke'],
   getQuestionnaire: ['GET','/api/q/{token}'], submitQuestionnaire: ['POST','/api/q/{token}'],
+  extractConversation: ['POST','/api/jobs/{id}/conversation/extract'],
+  importConversation: ['POST','/api/jobs/{id}/conversation/import'],
+  getClarificationPlan: ['GET','/api/jobs/{id}/clarification'],
+  publishNext: ['POST','/api/jobs/{id}/questions/next'],
+  listBaselines: ['GET','/api/jobs/{id}/baselines'],
+  createBaseline: ['POST','/api/jobs/{id}/baselines'],
+  compareBaseline: ['POST','/api/jobs/{id}/baselines/compare'],
 } as const;
 export type Operation = keyof typeof ROUTES;
-export const SUCCESS_STATUS: Record<Operation,number> = {listJobs:200,createJob:201,getJob:200,compile:200,patchJob:200,publish:201,review:200,revoke:200,getQuestionnaire:200,submitQuestionnaire:201};
+/** All registered contract operations have implemented route handlers. */
+export const PLANNED_OPERATIONS = [] as const satisfies readonly Operation[];
+export type PlannedOperation = typeof PLANNED_OPERATIONS[number];
+export type ImplementedOperation = Exclude<Operation, PlannedOperation>;
+export const SUCCESS_STATUS: Record<Operation,number> = {listJobs:200,createJob:201,getJob:200,compile:200,patchJob:200,publish:201,review:200,revoke:200,getQuestionnaire:200,submitQuestionnaire:201,extractConversation:200,importConversation:200,getClarificationPlan:200,publishNext:201,listBaselines:200,createBaseline:201,compareBaseline:200};
 export const DB = {
   jobs: ['id','owner_id','title','scope_revision','doc_revision','state','presentation','compiled_at','created_at','updated_at'],
   questionnaires: ['id','job_id','token_hash','scope_revision','questions','revoked_at','created_at'],
   responses: ['id','questionnaire_id','answers','application_results','review_state','submitted_at','reviewed_at'],
   events: ['id','job_id','actor_id','actor_kind','type','summary','payload','scope_revision','doc_revision','created_at'],
   rate_limits: ['key','window_start','hits'],
+  scope_baselines: ['id','job_id','version','label','scope_revision','doc_revision','snapshot','created_at'],
 } as const;
 export const PAYMENT_OPTIONS = ['online','at_salon','unknown','other'] as const;
 export const testId = (jobId:string, requirementId:string|null, templateKey:string) => `${jobId}:${requirementId ?? 'project'}:${templateKey}`;
@@ -35,6 +47,8 @@ export const RPC = {
  br_submit:['p_token_hash','p_answers'],
  br_review:['p_owner_id','p_job_id','p_response_id','p_expected_scope_revision','p_action','p_next_state','p_application_results'],
  br_rate_limit:['p_key','p_limit'],
+ br_create_baseline:['p_owner_id','p_job_id','p_expected_scope_revision','p_expected_doc_revision','p_label','p_snapshot'],
+ br_publish_next:['p_owner_id','p_job_id','p_expected_scope_revision','p_previous_questionnaire_id','p_token_hash','p_questions'],
 } as const;
 
 export const CATEGORY_KEYS = ['feature','deliverable','constraint','date','responsibility','other'] as const;

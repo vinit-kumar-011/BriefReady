@@ -1,6 +1,6 @@
 {
   "private": true,
   "scripts": {"test:contract": "vitest run tests/contracts.test.ts", "check:contract": "tsc --noEmit -p tsconfig.contract.json"},
-  "dependencies": {"zod": "3.25.76"},
-  "devDependencies": {"@types/node": "22.15.3", "typescript": "5.8.3", "vitest": "3.2.4"}
+  "dependencies": {"zod": "4.6.7"},
+  "devDependencies": {"@types/node": "22.15.3", "typescript": "5.8.3", "vitest": "4.1.12"}
 }

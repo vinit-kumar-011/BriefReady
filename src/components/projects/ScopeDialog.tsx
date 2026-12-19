@@ -5,6 +5,7 @@ import { BOUNDARY_KEYS, CATEGORY_KEYS } from '@/lib/contracts/protocol';
 import { FeatureKey, type Job, type RequestFor } from '@/lib/contracts/schemas';
 import type { Project } from '@/hooks/useProject';
 import { button } from './SourcesTab';
+import { amendmentConfirmationIdentity, materialRequirementChanges, type AmendmentValues } from '@/lib/brief/amendments';
 import { ScopeChangeWarning } from './shared/ScopeChangeWarning';
 import { UNLIMITED_REVISIONS_NOTICE, eligibleDecisionSources, isUnlimitedRevisionsOption, sourceCanSupportDecision } from '@/lib/brief/stage4-guards';
 
@@ -66,6 +67,7 @@ export function ScopeDialog({ project, action, base, onClose }: { project: Proje
   const [conflict, setConflict] = useState(req?.conflict ?? false);
   const [evidence, setEvidence] = useState<Span[]>(req && !req.evidenceAmbiguous ? req.evidence.map(plain) : []);
   const [ack, setAck] = useState(false);
+  const [amendmentConfirmedKey, setAmendmentConfirmedKey] = useState('');
   const [scopeAck, setScopeAck] = useState(false);
   const [sourceId, setSourceId] = useState('');
   const [optionId, setOptionId] = useState<string | null>(null);
@@ -82,6 +84,11 @@ export function ScopeDialog({ project, action, base, onClose }: { project: Proje
   const pickedCandidates = evidence.filter((e) => candidateKeys.has(key(e))).length;
   const ambiguityOk = !req?.evidenceAmbiguous || (evidence.length === 0 && status !== 'confirmed') || pickedCandidates === 1;
   const clientBacked = evidence.some((e) => spanValid(e) && job.state.sources.some((s) => s.id === e.sourceId && sourceCanSupportDecision({ owner: 'client' }, s)));
+  const amendmentValues: AmendmentValues = { title, description, category, featureKey, boundaryFlags: flags, conflict };
+  const amendmentChanges = req ? materialRequirementChanges(req, amendmentValues) : [];
+  const needsAmendment = !!req?.reviewed && amendmentChanges.length > 0;
+  const amendmentKey = req ? amendmentConfirmationIdentity(job.id, job.scopeRevision, req.id, req, amendmentValues, evidence.map(plain)) : '';
+  const amendmentConfirmed = amendmentConfirmedKey === amendmentKey;
   const eligible: Job['state']['sources'] = test ? eligibleDecisionSources(job, test) : [];
   const source = eligible.find((s) => s.id === sourceId);
   const option = question?.options.find((o) => o.id === optionId);
@@ -89,7 +96,7 @@ export function ScopeDialog({ project, action, base, onClose }: { project: Proje
   const risky = !!test && !!option && isUnlimitedRevisionsOption(test, option);
   const filled = !!title.trim() && !!description.trim();
   const common = !moved && !gone && (!openQuestionnaire || scopeAck);
-  const ready = common && (action.type === 'review' ? !!req && filled && ack && evidenceValid && ambiguityOk && (status !== 'confirmed' || clientBacked) && (disposition !== 'included' || status === 'confirmed')
+  const ready = common && (action.type === 'review' ? !!req && filled && ack && evidenceValid && ambiguityOk && (status !== 'confirmed' || clientBacked) && (!needsAmendment || amendmentConfirmed) && (disposition !== 'included' || status === 'confirmed')
     : action.type === 'propose' ? filled && evidenceValid
     : action.type === 'reopen' ? !!test?.active && test.state === 'resolved'
     : !!test?.active && testState === 'unresolved' && !!question && !!source && !!text.trim() && source.text.includes(text) && !insufficient(text) && (question.kind === 'text' || option?.semantics === 'value') && (!risky || riskAck));
@@ -97,14 +104,14 @@ export function ScopeDialog({ project, action, base, onClose }: { project: Proje
   async function submit() {
     if (!job || !ready) return;
     const expectedScopeRevision = opened;
-    const body: RequestFor<'patchJob'> = action.type === 'review' ? { action: 'reviewRequirement', expectedScopeRevision, requirementId: action.id, status, disposition, evidence: evidence.map(plain), title, description, featureKey, boundaryFlags: flags, conflict }
+    const body: RequestFor<'patchJob'> = action.type === 'review' ? { action: 'reviewRequirement', expectedScopeRevision, requirementId: action.id, status, disposition, evidence: evidence.map(plain), title, description, ...(req && category !== req.category ? { category } : {}), ...(needsAmendment ? { amendment: true as const } : {}), featureKey, boundaryFlags: flags, conflict }
       : action.type === 'propose' ? { action: 'proposeRequirement', expectedScopeRevision, title, description, category, featureKey, evidence: evidence.map(plain) }
       : action.type === 'reopen' ? { action: 'reopenTest', expectedScopeRevision, testId: action.id }
       : { action: 'resolveTest', expectedScopeRevision, testId: action.id, sourceId, optionId: question?.kind === 'text' ? null : optionId, text };
     if ((await project.mutate({ type: 'patchJob', body, acknowledgedScopeWarning: true })).job) onClose();
   }
   const pick = <T extends string>(label: string, value: T, set: (v: T) => void, values: readonly T[], name: (v: T) => string = (v) => v) => <label className="mt-3 block text-sm capitalize text-ink">{label}<select value={value} onChange={(e) => set(e.target.value as T)} className={field}>{values.map((v) => <option key={v} value={v}>{name(v) || 'None'}</option>)}</select></label>;
-  const heading = { review: 'Review requirement', propose: 'Propose requirement', resolve: 'Resolve decision', reopen: 'Reopen decision' }[action.type];
+  const heading = action.type === 'review' && req?.reviewed ? 'Amend requirement' : { review: 'Review requirement', propose: 'Propose requirement', resolve: 'Resolve decision', reopen: 'Reopen decision' }[action.type];
 
   return <dialog ref={ref} onClose={onClose} aria-label={heading} className="br-motion-dialog m-auto max-h-[90vh] w-[min(94vw,40rem)] overflow-y-auto rounded-card bg-surface p-5 shadow-pop backdrop:bg-black/50">
     <h2 className="font-display text-2xl text-primary-dark">{heading}</h2>
@@ -117,7 +124,7 @@ export function ScopeDialog({ project, action, base, onClose }: { project: Proje
     {(action.type === 'review' || action.type === 'propose') && <>
       <label className="mt-3 block text-sm text-ink">Title<input maxLength={160} value={title} onChange={(e) => setTitle(e.target.value)} className={field} /></label>
       <label className="mt-3 block text-sm text-ink">Description<textarea rows={3} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} className={field} /></label>
-      {action.type === 'propose' && pick('Category', category, setCategory, CATEGORY_KEYS)}
+      {pick('Category', category, setCategory, CATEGORY_KEYS)}
       {pick<string>('Feature tag', featureKey ?? '', (v) => setFeatureKey((v || null) as Requirement['featureKey']), ['', ...FeatureKey.options])}
       <EvidenceSelect job={job} known={req ? [...req.evidence, ...req.evidenceCandidates] : []} candidates={candidateKeys} selected={evidence} onChange={setEvidence} />
       {!evidenceValid && <p className="mt-2 text-sm text-red-700">Remove evidence whose quotation no longer matches its source.</p>}
@@ -128,6 +135,13 @@ export function ScopeDialog({ project, action, base, onClose }: { project: Proje
       {pick('Disposition', disposition, setDisposition, ['undecided', 'included', 'excluded'] as const)}
       <fieldset className="mt-3 flex flex-wrap gap-3 text-sm capitalize text-ink"><legend className="font-semibold">Boundary flags</legend>{BOUNDARY_KEYS.map((f) => <label key={f} className="flex gap-1"><input type="checkbox" checked={flags.includes(f)} onChange={() => setFlags(flags.includes(f) ? flags.filter((x) => x !== f) : [...flags, f])} />{f.replace('_', ' ')}</label>)}</fieldset>
       <label className="mt-3 flex gap-2 text-sm text-ink"><input type="checkbox" checked={conflict} onChange={(e) => setConflict(e.target.checked)} />This requirement has a conflict</label>
+      {needsAmendment && <section className="mt-4 rounded-xl border border-primary/30 bg-lavenderSoft/30 p-3">
+        <h3 className="font-semibold text-primary-dark">Amend requirement — same identity preserved</h3>
+        <p className="mt-1 text-xs text-ink-muted">This updates the existing requirement. Existing baselines retain their original snapshot. Relevant compiler decisions may need reassessment after recompilation.</p>
+        <ul className="mt-2 space-y-1 text-sm">{amendmentChanges.map((change) => <li key={change.field}><strong>{change.field}:</strong> {JSON.stringify(change.before)} → {JSON.stringify(change.after)}</li>)}</ul>
+        <label className="mt-3 flex gap-2 text-sm text-ink"><input type="checkbox" checked={amendmentConfirmed} onChange={(e) => setAmendmentConfirmedKey(e.target.checked ? amendmentKey : '')} />I confirm this revised requirement reflects the intended scope and the selected evidence supports it.</label>
+        {status === 'confirmed' && !clientBacked && <p className="mt-2 text-sm text-amber-700">A confirmed client commitment requires evidence from a reviewed, client-attributed source. Human review must assess whether it supports the revised wording.</p>}
+      </section>}
       <label className="mt-2 flex gap-2 text-sm text-ink"><input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />I have reviewed this requirement and its evidence</label>
       {status === 'confirmed' && !clientBacked && <p className="mt-2 text-sm text-amber-700">Confirming needs evidence from a reviewed, client-attributed source.</p>}
       {disposition === 'included' && status !== 'confirmed' && <p className="mt-2 text-sm text-amber-700">Only confirmed requirements can be included.</p>}

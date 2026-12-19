@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
-import { LayoutDashboard, FileText, ScanSearch, MessageSquare, ScrollText, RefreshCw } from "lucide-react";
+import { LayoutDashboard, FileText, ScanSearch, MessageSquare, ScrollText, RefreshCw, History } from "lucide-react";
 import { useProject } from "@/hooks/useProject";
 import { VerdictBadge } from "@/components/dashboard/VerdictBadge";
 import { formatAbsolute, shortId } from "@/lib/dashboard/format";
@@ -13,6 +13,7 @@ import { SourcesTab } from "./SourcesTab";
 import { CompilerTab } from "./CompilerTab";
 import { BriefTab } from "./brief/BriefTab";
 import { QuestionsTab } from "./questions/QuestionsTab";
+import { VersionsTab } from "./versions/VersionsTab";
 
 const DASH = "\u2014";
 const TABS = [
@@ -21,6 +22,7 @@ const TABS = [
   { key: "compile", label: "Compile", icon: ScanSearch },
   { key: "questions", label: "Questions", icon: MessageSquare },
   { key: "brief", label: "Brief", icon: ScrollText },
+  { key: "versions", label: "Versions", icon: History },
 ];
 
 export function ProjectWorkspace() {
@@ -151,6 +153,9 @@ export function ProjectWorkspace() {
       </div>
       <div hidden={active.key !== "brief"}>
         <BriefTab key={id} project={project} base={base} active={active.key === "brief"} />
+      </div>
+      <div hidden={active.key !== "versions"}>
+        <VersionsTab key={id} project={project} base={base} active={active.key === "versions"} />
       </div>
       {active.key === "compile" ? (
         <CompilerTab key={id} project={project} base={base} />

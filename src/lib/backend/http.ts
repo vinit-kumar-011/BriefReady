@@ -82,9 +82,10 @@ function guardMutation(req: Request) {
 }
 
 /** Reads at most LIMITS.bodyBytes UTF-8 bytes, BEFORE any JSON parse, model call or write. */
-export async function readBoundedJson(req: Request): Promise<unknown> {
-  const declared = Number(req.headers.get('Content-Length') ?? '0');
-  if (declared > LIMITS.bodyBytes) throw new AppError('PAYLOAD_TOO_LARGE');
+export async function readBoundedJson(req: Request, maxBytes: number = LIMITS.bodyBytes): Promise<unknown> {
+  const contentLength = req.headers.get('Content-Length');
+  const declared = contentLength === null ? 0 : Number(contentLength);
+  if (Number.isFinite(declared) && declared > maxBytes) throw new AppError('PAYLOAD_TOO_LARGE');
   if (!req.body) throw new AppError('VALIDATION_ERROR', 'Request body is required.');
 
   const reader = req.body.getReader();
@@ -95,7 +96,7 @@ export async function readBoundedJson(req: Request): Promise<unknown> {
       const { value, done } = await reader.read();
       if (done) break;
       total += value.byteLength;
-      if (total > LIMITS.bodyBytes) {
+      if (total > maxBytes) {
         await reader.cancel().catch(() => {});
         throw new AppError('PAYLOAD_TOO_LARGE');
       }
@@ -148,7 +149,7 @@ type NextCtx = { params: Promise<Record<string, string>> };
 export function route<K extends Operation>(
   op: K,
   handler: (ctx: HandlerContext<K>) => Promise<ResultFor<K>>,
-  options: { before?: (req: Request, params: Record<string, string>) => Promise<void> } = {},
+  options: { before?: (req: Request, params: Record<string, string>, ownerId: string) => Promise<void>; beforeParse?: (raw: unknown) => void; maxBodyBytes?: number } = {},
 ) {
   return async (req: Request, nextCtx: NextCtx): Promise<Response> => {
     // Never cache or prerender API responses (Cache Components mode): wait for a real request first.
@@ -161,9 +162,10 @@ export function route<K extends Operation>(
       if (method !== 'GET') guardMutation(req);
       // Every operation except the two public ones needs a signed-in owner.
       const ownerId = isPublic(op) ? '' : await requireOwnerId();
-      if (options.before) await options.before(req, params);
+      if (options.before) await options.before(req, params, ownerId);
 
-      const raw = method === 'GET' ? undefined : await readBoundedJson(req);
+      const raw = method === 'GET' ? undefined : await readBoundedJson(req, options.maxBodyBytes ?? LIMITS.bodyBytes);
+      if (options.beforeParse) options.beforeParse(raw);
       const parsed = RequestSchemas[op].safeParse(raw);
       if (!parsed.success) {
         throw new AppError('VALIDATION_ERROR', undefined, { fieldErrors: fieldErrorsFrom(parsed.error) });

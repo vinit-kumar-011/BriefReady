@@ -1,10 +1,11 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LIMITS } from '@/lib/contracts/protocol';
 import type { Project } from '@/hooks/useProject';
 import { formatAbsolute } from '@/lib/dashboard/format';
 import { card } from './ProjectOverview';
+import { ConversationImport } from './ConversationImport';
 
 export const button = 'min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50';
 const field = 'mt-2 w-full rounded-xl border border-line bg-surface p-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary';
@@ -21,11 +22,16 @@ export function SourcesTab({ project, base, focus }: { project: Project; base: s
   const [noRetry, setNoRetry] = useState('');
   const original = job?.state.sources.find((s) => s.kind === 'original');
   const source = job?.state.sources.find((s) => s.id === picked) ?? original ?? job?.state.sources[0];
+  const compileSource = job?.state.sources.find((s) => s.id === picked && s.speaker === 'client');
   const focusExists = !!job?.state.sources.some((s) => s.id === focus);
-  useEffect(() => { if (focus && focusExists) setPicked(focus); }, [focus, focusExists]);
+  const [previousFocus, setPreviousFocus] = useState({ value: focus, exists: focusExists });
+  if (focus !== previousFocus.value || focusExists !== previousFocus.exists) {
+    setPreviousFocus({ value: focus, exists: focusExists });
+    if (focus && focusExists && (focus !== previousFocus.value || !previousFocus.exists)) setPicked(focus);
+  }
 
   async function analyze(body: { text: string } | { sourceId: string }) {
-    if (!job) return;
+    if (!job || ('sourceId' in body && !compileSource)) return;
     const result = await mutate({ type: 'compile', body: { ...body, expectedScopeRevision: job.scopeRevision } });
     if (result.savedSourceId) { setPicked(result.savedSourceId); if (result.retryable === false) setNoRetry(result.savedSourceId); }
     if (result.job) router.push(`${base}?tab=compile`);
@@ -64,11 +70,14 @@ export function SourcesTab({ project, base, focus }: { project: Project; base: s
       <h2 className="font-display text-xl text-primary-dark">Original text</h2>
       {source ? <>
         <pre className="mt-3 max-h-[32rem] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-bg p-4 font-sans text-sm text-ink">{source.text}</pre>
-        <button type="button" className={`${button} mt-3`} disabled={!canWrite || noRetry === source.id} onClick={() => analyze({ sourceId: source.id })}>{busy ? 'Analyzing requirements…' : 'Analyze this source'}</button>
+        <button type="button" className={`${button} mt-3`} disabled={!canWrite || noRetry === source.id || source.speaker !== 'client' || picked !== source.id} onClick={() => source.speaker === 'client' && picked === source.id && analyze({ sourceId: source.id })}>{busy ? 'Analyzing requirements…' : 'Analyze this source'}</button>
         {noRetry === source.id && <p className="mt-2 text-sm text-ink-muted">The server marked this analysis as not retryable.</p>}
       </> : <p className="mt-3 text-sm text-ink-muted">{job ? 'Saved text will appear here.' : '—'}</p>}
+      {source && <p className="mt-2 text-xs text-ink-muted">Selected speaker: {source.speaker}. Only an explicitly selected client-attributed source can be compiled.</p>}
+      <button type="button" className={`${button} mt-2`} disabled={!canWrite || !compileSource} onClick={() => compileSource && analyze({ sourceId: compileSource.id })}>Compile selected client source</button>
       {wait > 0 && <p className="mt-2 text-sm text-amber-700">Try again in {wait}s.</p>}
     </section>
+    <ConversationImport project={project} />
 
     <dialog ref={dialog} aria-labelledby="clarify-title" className="m-auto w-[min(92vw,32rem)] rounded-card bg-surface p-5 shadow-pop backdrop:bg-black/50">
       <h2 id="clarify-title" className="font-display text-xl text-primary-dark">Add clarification</h2>

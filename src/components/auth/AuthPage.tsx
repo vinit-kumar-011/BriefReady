@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { BrandLogo } from '@/components/brand/BrandLogo';
@@ -27,6 +27,7 @@ function PasswordField({ id, label, value, onChange, signup, confirm = false }: 
 
 export function AuthPage() {
   const params = useSearchParams();
+  const router = useRouter();
   const [signup, setSignup] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -49,12 +50,12 @@ export function AuthPage() {
       if (signup) {
         const { data, error } = await auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin + '/auth/callback' } });
         if (error) setMessage('Unable to create the account. Check your details or try signing in.');
-        else if (data.session) window.location.assign('/dashboard');
+        else if (data.session) router.push('/dashboard');
         else setMessage('Check your email for a confirmation link, if confirmation is required.');
       } else {
         const { error } = await auth.signInWithPassword({ email: email.trim(), password });
         if (error) setMessage('Unable to sign in. Check your credentials and email confirmation.');
-        else window.location.assign('/dashboard');
+        else router.push('/dashboard');
       }
     } catch { setMessage('Authentication is unavailable. Please try again.'); }
     finally { lock.current = false; setBusy(false); }

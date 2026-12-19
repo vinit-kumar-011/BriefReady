@@ -3,8 +3,8 @@ import fixture from './bloom-salon.json';
 import { JobDTO, PublishedQuestion, PublicForm, SubmitRequest, Receipt, PatchJob, CompileRequest, PublishRequest, Failure, envelope, ResultSchemas, RequestSchemas } from '../src/lib/contracts/schemas';
 import { assertState,assertAppendOnlySources,assertPublication,assertCurrentResponse } from '../src/lib/contracts/invariants';
 import {CONTRACT_VERSION,ERROR_STATUS,ROUTES, type Operation} from '../src/lib/contracts/protocol';
-import {deriveTests,answerOutcome,TEMPLATES,serializeAnswer,publishQuestion} from '../src/lib/contracts/templates';
-import {compile,matchEvidence,applyReviewedResponse} from '../src/lib/contracts/reference-compiler';
+import {deriveTests,answerOutcome,TEMPLATES,serializeAnswer} from '../src/lib/contracts/templates';
+import {compile,matchEvidence} from '../src/lib/contracts/reference-compiler';
 const keys=['initial','published','submitted','accepted'] as const;
 describe('Shared BriefReady contract',()=>{
  for(const key of keys) it(`validates ${key}`,()=>{const j=JobDTO.parse(fixture[key]);assertState(j.id,j.state);expect(compile(j.id,j.state)).toEqual(j.compile);});
@@ -26,5 +26,32 @@ describe('Shared BriefReady contract',()=>{
  it('does not activate packs from unreviewed candidates',()=>{const j=JobDTO.parse(fixture.initial);const r=j.state.requirements[0];r.reviewed=false;r.status='unclear';r.disposition='undecided';j.state=deriveTests(j.id,j.state);expect(j.state.tests.some(t=>t.active&&t.key.startsWith('booking.'))).toBe(false);expect(compile(j.id,j.state).brief.checklist.some(x=>x.requirementId===r.id)).toBe(false);});
  it('contains 18 canonical templates',()=>expect(Object.keys(TEMPLATES)).toHaveLength(18));
  it('all error codes parse through one envelope',()=>{for(const code of Object.keys(ERROR_STATUS))expect(Failure.safeParse({ok:false,contractVersion:CONTRACT_VERSION,error:{code,message:'Example'}}).success).toBe(true);expect(envelope(JobDTO).safeParse({ok:true,data:fixture.initial}).success).toBe(false);});
- it('all 10 example request and response shapes match',()=>{const j=fixture.initial;const summary={id:j.id,title:j.title,scopeRevision:j.scopeRevision,docRevision:j.docRevision,updatedAt:j.updatedAt,verdict:j.compile.verdict,pendingResponse:false};const requests:Record<Operation,unknown>={listJobs:undefined,createJob:{title:j.title},getJob:undefined,compile:{text:j.state.sources[0].text,expectedScopeRevision:0},patchJob:{action:'editPresentation',expectedDocRevision:0,presentation:j.presentation},publish:{expectedScopeRevision:j.scopeRevision,selectedTestIds:fixture.publishedQuestion.testIds},review:{expectedScopeRevision:3,responseId:fixture.submitted.responses[0].id,action:'accept'},revoke:{questionnaireId:fixture.published.questionnaires[0].id},getQuestionnaire:undefined,submitQuestionnaire:fixture.submitRequest};const responses:Record<Operation,unknown>={listJobs:[summary],createJob:j,getJob:j,compile:j,patchJob:j,publish:{job:fixture.published,questionnaireId:fixture.published.questionnaires[0].id,url:'https://example.test/q/synthetic'},review:fixture.accepted,revoke:j,getQuestionnaire:fixture.publicForm,submitQuestionnaire:fixture.receipt};for(const k of Object.keys(ROUTES) as Operation[]){expect(RequestSchemas[k].safeParse(requests[k]).success,k).toBe(true);expect(envelope(ResultSchemas[k]).safeParse({ok:true,contractVersion:CONTRACT_VERSION,data:responses[k]}).success,k).toBe(true);}});
+ it('all 17 example request and response shapes match',()=>{
+  const j=fixture.initial;
+  const summary={id:j.id,title:j.title,scopeRevision:j.scopeRevision,docRevision:j.docRevision,updatedAt:j.updatedAt,verdict:j.compile.verdict,pendingResponse:false};
+  const question={id:fixture.publishedQuestion.id,testIds:fixture.publishedQuestion.testIds,wording:fixture.publishedQuestion.wording,kind:fixture.publishedQuestion.kind,options:fixture.publishedQuestion.options};
+  const round={roundNumber:1,questionnaireId:fixture.published.questionnaires[0].id,scopeRevision:3,status:'active',responseState:'submitted',createdAt:j.updatedAt};
+  const baseline={id:'00000000-0000-4000-8000-000000000011',version:1,label:'First reviewed baseline',scopeRevision:3,docRevision:0,createdAt:j.updatedAt,verdict:j.compile.verdict,includedCount:1,blockersCount:j.compile.blockers.length,warningsCount:j.compile.warnings.length};
+  const requests:Record<Operation,unknown>={
+   listJobs:undefined,createJob:{title:j.title},getJob:undefined,compile:{text:j.state.sources[0].text,expectedScopeRevision:0},
+   patchJob:{action:'editPresentation',expectedDocRevision:0,presentation:j.presentation},publish:{expectedScopeRevision:j.scopeRevision,selectedTestIds:fixture.publishedQuestion.testIds},
+   review:{expectedScopeRevision:3,responseId:fixture.submitted.responses[0].id,action:'accept'},revoke:{questionnaireId:fixture.published.questionnaires[0].id},getQuestionnaire:undefined,submitQuestionnaire:fixture.submitRequest,
+   extractConversation:{expectedScopeRevision:0,mimeType:'image/png',imageBase64:'AAAA',consent:true},
+   importConversation:{expectedScopeRevision:0,segments:[{speaker:'client',text:'Please include booking.'}],attest:true},
+   getClarificationPlan:undefined,publishNext:{expectedScopeRevision:3,previousQuestionnaireId:fixture.published.questionnaires[0].id,selectedTestIds:fixture.publishedQuestion.testIds,confirmReplace:true},
+   listBaselines:undefined,createBaseline:{expectedScopeRevision:3,expectedDocRevision:0,label:'First reviewed baseline',acknowledgeUnresolved:true},
+   compareBaseline:{baselineId:baseline.id,expectedScopeRevision:3,expectedDocRevision:0},
+  };
+  const responses:Record<Operation,unknown>={
+   listJobs:[summary],createJob:j,getJob:j,compile:j,patchJob:j,publish:{job:fixture.published,questionnaireId:fixture.published.questionnaires[0].id,url:'https://example.test/q/synthetic'},
+   review:fixture.accepted,revoke:j,getQuestionnaire:fixture.publicForm,submitQuestionnaire:fixture.receipt,
+   extractConversation:{scopeRevision:0,segments:[{speaker:'unknown',text:'The client requested booking.',uncertain:true}],notices:[]},
+   importConversation:{job:j,importedSourceIds:['00000000-0000-4000-8000-000000000021']},
+   getClarificationPlan:{scopeRevision:3,nextRoundNumber:2,rounds:[round],currentQuestionnaireId:round.questionnaireId,currentResponseState:'submitted',canPublishNext:false,recommendations:[{question,testId:question.testIds[0],reasonCodes:['open_decision'],explanation:'A decision remains open.',blocking:true}]},
+   publishNext:{job:fixture.published,questionnaireId:round.questionnaireId,url:'https://example.test/q/next'},listBaselines:[baseline],createBaseline:baseline,
+   compareBaseline:{baseline,currentScopeRevision:3,currentDocRevision:0,currentVerdict:j.compile.verdict,currentBlockers:j.compile.blockers,currentWarnings:j.compile.warnings,presentationChanged:false,requirementChanges:[],pendingCurrent:[],provenanceChangedIds:[],testChanges:[],potentialScopeExpansion:false},
+  };
+  expect(Object.keys(ROUTES)).toHaveLength(17);
+  for(const k of Object.keys(ROUTES) as Operation[]){expect(RequestSchemas[k].safeParse(requests[k]).success,k).toBe(true);expect(envelope(ResultSchemas[k]).safeParse({ok:true,contractVersion:CONTRACT_VERSION,data:responses[k]}).success,k).toBe(true);}
+ });
 });

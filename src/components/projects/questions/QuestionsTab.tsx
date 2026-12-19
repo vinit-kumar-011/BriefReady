@@ -1,6 +1,9 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { request } from '@/lib/api-client';
+import type { ClarificationPlan } from '@/lib/contracts/schemas';
+import { beginPlanRequest, createPreparedClarification, isLatestPlanRequest, preparedClarificationIsCurrent, type PreparedClarification } from '@/lib/brief/clarification-preparation';
 import { History, Inbox, ListChecks, MessageSquare, Send, ScanSearch } from 'lucide-react';
 import type { Job } from '@/lib/contracts/schemas';
 import type { Project } from '@/hooks/useProject';
@@ -68,12 +71,23 @@ export function QuestionsTab({ project, base }: { project: Project; base: string
   const [sharing, setSharing] = useState(false);
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [revoking, setRevoking] = useState(false);
+  const [planRefresh, setPlanRefresh] = useState(0);
+  const planRequestGeneration = useRef({ current: 0 });
+  const [plan, setPlan] = useState<ClarificationPlan | null>(null);
+  const [planError, setPlanError] = useState('');
+  const [adaptiveIds, setAdaptiveIds] = useState<string[]>([]);
+  const [prepared, setPrepared] = useState<PreparedClarification | null>(null);
+  const [prepareNotice, setPrepareNotice] = useState('');
+  const [publishingNext, setPublishingNext] = useState(false);
+  useEffect(() => {
+    let live = true;
+    const generation = beginPlanRequest(planRequestGeneration.current);
+    if (!job) return () => { live = false; };
+    request('getClarificationPlan', { id: job.id }, undefined).then((p) => { if (live && isLatestPlanRequest(planRequestGeneration.current, generation)) { setPlan(p); setPlanError(''); } }).catch(() => { if (live && isLatestPlanRequest(planRequestGeneration.current, generation)) { setPlan(null); setPlanError('Could not load the compiler clarification plan. Refresh to try again.'); } });
+    return () => { live = false; };
+  }, [job, planRefresh]);
   // The raw share URL lives only in this component and only while its questionnaire is still the active one.
   const shareUrl = job ? liveShareUrl(job, link) : null;
-  useEffect(() => {
-    if (link && job && !liveShareUrl(job, link)) { setLink(null); setSharing(false); }
-  }, [job, link]);
-
   const none = (text: string) => (job ? text : phase === 'loading' ? 'Loading...' : 'Unavailable until the project loads. Use Refresh above.');
   const active = job?.state.tests.filter((t) => t.active) ?? [];
   const eff = (id: string, fallback: string) => job?.effectiveTestStates[id] ?? fallback;
@@ -99,6 +113,34 @@ export function QuestionsTab({ project, base }: { project: Project; base: string
     const r = await project.mutate({ type: 'publish', body: { expectedScopeRevision, selectedTestIds: ids } });
     if (r.published) { setLink(r.published); setSelected([]); setPreparing(false); setSharing(true); }
   }
+  const preparationCurrent = !!(prepared && job && plan && preparedClarificationIsCurrent(prepared, job, plan, adaptiveIds));
+  async function publishNext() {
+    if (!job || !plan || !prepared || !preparationCurrent || !canWrite || busy || publishingNext) return;
+    setPublishingNext(true);
+    try {
+      // Re-read the authoritative plan immediately before sending the one-shot write.
+      const [fresh, freshJob] = await Promise.all([
+        request('getClarificationPlan', { id: job.id }, undefined),
+        request('getJob', { id: job.id }, undefined),
+      ]);
+      if (!preparedClarificationIsCurrent(prepared, freshJob, fresh, adaptiveIds)) {
+        setPlan(fresh); setPrepared(null); setPrepareNotice('The clarification state changed. Review the current recommendations and prepare a new replacement.');
+        return;
+      }
+      const result = await project.mutate({ type: 'publishNext', body: { expectedScopeRevision: prepared.scopeRevision, previousQuestionnaireId: prepared.previousQuestionnaireId, selectedTestIds: [...prepared.selectedTestIds], confirmReplace: true } });
+      if (result.published) { setLink(result.published); setSharing(true); setPrepared(null); setAdaptiveIds([]); }
+      setPlanRefresh((n) => n + 1);
+    } catch {
+      setPlanError('Could not verify the latest clarification plan. Nothing was published; refresh the plan and prepare again.');
+      setPrepared(null);
+    } finally { setPublishingNext(false); }
+  }
+  function beginNextPreview() {
+    if (!job || !plan) return;
+    const next = createPreparedClarification(job, plan, adaptiveIds);
+    if (!next) { setPrepareNotice('The current plan is not eligible for that selection. Refresh and choose again.'); return; }
+    setPrepared(next); setPrepareNotice('');
+  }
   async function revoke() {
     if (!current) return;
     if ((await project.mutate({ type: 'revoke', body: { questionnaireId: current.id } })).job) setRevoking(false);
@@ -118,6 +160,21 @@ export function QuestionsTab({ project, base }: { project: Project; base: string
         </div>
       </div>
     </section>
+
+    <Section title="Adaptive clarification plan" icon={<ListChecks aria-hidden className="h-5 w-5" />}>
+      {prepareNotice && <p role="alert" className="mb-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-800">{prepareNotice}</p>}
+      {planError && <p role="alert" className="text-sm text-amber-800">{planError}</p>}
+      {!plan && !planError && <p className="text-sm text-ink-muted">Loading compiler plan…</p>}
+      {plan && <>
+        <p className="text-sm text-ink-muted">Compiler scope revision {plan.scopeRevision}. Next round {plan.nextRoundNumber}. {plan.canPublishNext ? 'A next round is available.' : 'The compiler does not currently allow another round.'}</p>
+        <ol aria-label="Clarification round history" className="mt-3 space-y-2">{plan.rounds.map((round) => <li key={round.questionnaireId} className="rounded-lg border border-line p-2 text-sm">Round {round.roundNumber}: <span className="capitalize">{round.status}</span>; response {round.responseState ?? 'none'}; scope revision {round.scopeRevision}; {formatAbsolute(round.createdAt)}</li>)}</ol>
+        <ul className="mt-3 space-y-3">{plan.recommendations.map((rec) => <li key={rec.testId} className="rounded-lg border border-line p-3">
+          <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={adaptiveIds.includes(rec.testId)} disabled={!plan.canPublishNext || (!adaptiveIds.includes(rec.testId) && adaptiveIds.length >= 3)} onChange={(e) => setAdaptiveIds((ids) => e.target.checked ? [...ids, rec.testId] : ids.filter((id) => id !== rec.testId))}/><span><strong>{rec.testId}</strong> — {rec.explanation}{rec.blocking ? ' (blocking)' : ''}</span></label>
+          {rec.question.kind === 'choice' && <p className="ml-6 text-xs text-ink-muted">Options: {rec.question.options.map((option) => option.label).join(' / ')}</p>}
+        </li>)}</ul>
+        <button type="button" className={`${button} mt-3`} disabled={!canWrite || !plan.canPublishNext || !adaptiveIds.length} onClick={beginNextPreview}>Review replacement preview</button>
+      </>}
+    </Section>
 
     <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {stats.map(([label, value]) => <div key={label} className={card}><dt className="text-xs text-ink-muted">{label}</dt><dd className="mt-2 font-display text-3xl text-primary-dark">{value}</dd></div>)}
@@ -185,6 +242,15 @@ export function QuestionsTab({ project, base }: { project: Project; base: string
       </div>
     </div>
 
+    {prepared && plan && job && <Modal title="Review next-round replacement" onClose={() => setPrepared(null)}>
+      {prepareNotice && <p role="alert" className="mb-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-800">{prepareNotice}</p>}
+      {!preparationCurrent && <div role="alert" className="mb-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">This preparation is stale because the project, plan, questionnaire, response state or selection changed. Nothing was published. Close this preview, review current recommendations, and prepare again.</div>}
+      <p className="text-sm text-ink-muted">This will replace questionnaire {shortId(prepared.previousQuestionnaireId)} using the compiler-approved selection below. Existing rounds remain in history. The existing requirement identity is not changed.</p>
+      <ul className="my-3 ml-4 list-disc text-sm">{prepared.selectedTestIds.map((id) => { const rec = plan.recommendations.find((r) => r.testId === id); return <li key={id}>{id}: {rec?.explanation ?? 'No longer recommended'}</li>; })}</ul>
+      <p className="mb-3 text-xs text-ink-muted">Scope revision {prepared.scopeRevision}; questionnaire identity {prepared.previousQuestionnaireId}. Current plan eligibility: {String(plan.canPublishNext)}.</p>
+      <button type="button" className={button} disabled={!preparationCurrent || !canWrite || busy || publishingNext} onClick={() => void publishNext()}>{publishingNext ? 'Publishing…' : 'Confirm and publish replacement'}</button>
+      <button type="button" className={`${subtle} ml-2`} onClick={() => setPrepared(null)}>Cancel</button>
+    </Modal>}
     {preparing && job && <PrepareQuestionnaireDialog project={project} items={eligible} selected={selected} onSelect={setSelected} onPublish={publish} onClose={() => setPreparing(false)} />}
     {sharing && shareUrl && <ShareQuestionnaireDialog url={shareUrl} onClose={() => setSharing(false)} />}
     {reviewing && <ResponseReviewDrawer key={reviewing} project={project} responseId={reviewing} onClose={() => setReviewing(null)} />}

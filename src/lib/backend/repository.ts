@@ -1,7 +1,10 @@
 import 'server-only';
+import { isDeepStrictEqual } from 'node:util';
 import { STATE_VERSION } from '@/lib/contracts/protocol';
-import { JobState, type State } from '@/lib/contracts/schemas';
+import { BaselineSummary, JobState, QuestionnaireSummary, SnapshotV1, type BaselineSummary as BaselineSummaryType, type State } from '@/lib/contracts/schemas';
 import { assertState } from '@/lib/contracts/invariants';
+import { compile as compileState } from '@/lib/contracts/reference-compiler';
+import { included } from '@/lib/contracts/templates';
 import { admin } from '@/lib/supabase/admin';
 import type { Database, Json } from '@/types/database';
 import { AppError, fromDbError } from './errors';
@@ -246,5 +249,103 @@ export async function rpcReview(args: {
     p_application_results: asJson(args.applicationResults),
   });
   if (error) throw await withCurrentRevisions(fromDbError(error), args.ownerId, args.jobId);
+  return data;
+}
+
+// ---------- Round 3 private persistence adapters ----------
+
+export type ScopeBaselineRow = Tables['scope_baselines']['Row'];
+export type ScopeBaselineSnapshot = ReturnType<typeof SnapshotV1.parse>;
+
+function validatedBaselineSnapshot(row: ScopeBaselineRow): ScopeBaselineSnapshot {
+  const snapshot = SnapshotV1.safeParse(row.snapshot);
+  if (!snapshot.success || snapshot.data.jobId !== row.job_id ||
+      snapshot.data.scopeRevision !== row.scope_revision || snapshot.data.docRevision !== row.doc_revision) {
+    throw new AppError('UNSUPPORTED_STATE');
+  }
+  try { assertState(row.job_id, snapshot.data.state); } catch { throw new AppError('UNSUPPORTED_STATE'); }
+  return snapshot.data;
+}
+
+function baselineSummary(row: ScopeBaselineRow): BaselineSummaryType {
+  const snapshot = validatedBaselineSnapshot(row);
+  return BaselineSummary.parse({
+    id: row.id, version: row.version, label: row.label,
+    scopeRevision: row.scope_revision, docRevision: row.doc_revision,
+    createdAt: row.created_at, verdict: snapshot.compile.verdict,
+    includedCount: snapshot.state.requirements.filter(included).length,
+    blockersCount: snapshot.compile.blockers.length,
+    warningsCount: snapshot.compile.warnings.length,
+  });
+}
+
+/** Owner check precedes any baseline query; raw snapshots never leave this server-only repository. */
+export async function listOwnedBaselines(ownerId: string, jobId: string): Promise<BaselineSummaryType[]> {
+  await loadOwnedJobRow(ownerId, jobId);
+  const { data, error } = await admin.from('scope_baselines').select('*').eq('job_id', jobId).order('version', { ascending: false });
+  if (error) throw fromDbError(error);
+  return (data ?? []).map(baselineSummary);
+}
+
+export async function loadOwnedBaselineForComparison(ownerId: string, jobId: string, baselineId: string): Promise<{ summary: BaselineSummaryType; snapshot: ScopeBaselineSnapshot }> {
+  await loadOwnedJobRow(ownerId, jobId);
+  const { data, error } = await admin.from('scope_baselines').select('*').eq('job_id', jobId).eq('id', baselineId).maybeSingle();
+  if (error) throw fromDbError(error);
+  if (!data) throw new AppError('NOT_FOUND');
+  return { summary: baselineSummary(data), snapshot: validatedBaselineSnapshot(data) };
+}
+
+/** Owner-checked single-row lookup; only the summary is suitable for API output. */
+export async function getOwnedBaseline(ownerId: string, jobId: string, baselineId: string): Promise<BaselineSummaryType> {
+  return (await loadOwnedBaselineForComparison(ownerId, jobId, baselineId)).summary;
+}
+
+/** Canonical snapshot is validated in trusted backend before invoking atomic SQL persistence. */
+export async function rpcCreateBaseline(args: {
+  ownerId: string; jobId: string; expectedScopeRevision: number; expectedDocRevision: number;
+  label: string; snapshot: unknown;
+}): Promise<BaselineSummaryType> {
+  const snapshot = SnapshotV1.safeParse(args.snapshot);
+  if (!snapshot.success || snapshot.data.jobId !== args.jobId || snapshot.data.scopeRevision !== args.expectedScopeRevision || snapshot.data.docRevision !== args.expectedDocRevision || Buffer.byteLength(JSON.stringify(snapshot.data), 'utf8') > 1_048_576 || !BaselineSummary.shape.label.safeParse(args.label).success) {
+    throw new AppError('VALIDATION_ERROR');
+  }
+  const job = await loadOwnedJobRow(args.ownerId, args.jobId);
+  if (job.scope_revision !== args.expectedScopeRevision || job.doc_revision !== args.expectedDocRevision) {
+    throw await withCurrentRevisions(new AppError('REVISION_CONFLICT'), args.ownerId, args.jobId);
+  }
+  if (job.title !== snapshot.data.title || !isDeepStrictEqual(job.state, snapshot.data.state) || !isDeepStrictEqual(job.presentation, snapshot.data.presentation)) {
+    throw new AppError('INVALID_STATE');
+  }
+  try { assertState(args.jobId, snapshot.data.state); } catch { throw new AppError('UNSUPPORTED_STATE'); }
+  if (!isDeepStrictEqual(compileState(args.jobId, snapshot.data.state), snapshot.data.compile)) throw new AppError('INVALID_STATE');
+  const { data: id, error } = await admin.rpc('br_create_baseline', {
+    p_owner_id: args.ownerId, p_job_id: args.jobId,
+    p_expected_scope_revision: args.expectedScopeRevision,
+    p_expected_doc_revision: args.expectedDocRevision,
+    p_label: args.label, p_snapshot: asJson(snapshot.data),
+  });
+  if (error) throw await withCurrentRevisions(fromDbError(error), args.ownerId, args.jobId);
+  if (!BaselineSummary.shape.id.safeParse(id).success) throw new AppError('INTERNAL');
+  const { data, error: readError } = await admin.from('scope_baselines').select('*').eq('job_id', args.jobId).eq('id', id).maybeSingle();
+  if (readError) throw fromDbError(readError);
+  if (!data) throw new AppError('TEMPORARY_UNAVAILABLE', undefined, { retryable: true });
+  return baselineSummary(data);
+}
+
+/** Transaction result is never automatically retried: a transport failure may follow a commit. */
+export async function rpcPublishNext(args: {
+  ownerId: string; jobId: string; expectedScopeRevision: number; previousQuestionnaireId: string;
+  tokenHash: string; questions: unknown[];
+}): Promise<string> {
+  if (!/^[a-f0-9]{64}$/.test(args.tokenHash) || args.questions.length < 1 || args.questions.length > 3) throw new AppError('VALIDATION_ERROR');
+  await loadOwnedJobRow(args.ownerId, args.jobId);
+  const { data, error } = await admin.rpc('br_publish_next', {
+    p_owner_id: args.ownerId, p_job_id: args.jobId,
+    p_expected_scope_revision: args.expectedScopeRevision,
+    p_previous_questionnaire_id: args.previousQuestionnaireId,
+    p_token_hash: args.tokenHash, p_questions: asJson(args.questions),
+  });
+  if (error) throw await withCurrentRevisions(fromDbError(error), args.ownerId, args.jobId);
+  if (!QuestionnaireSummary.shape.id.safeParse(data).success) throw new AppError('INTERNAL');
   return data;
 }

@@ -19,6 +19,10 @@ type Draft = { optionId?: string; text?: string };
 const codeOf = (e: unknown) => e instanceof ApiError ? e.code : '';
 
 export function QuestionnairePage({ token }: { token: string | null }) {
+  return <QuestionnairePageForToken key={token ?? 'no-token'} token={token} />;
+}
+
+function QuestionnairePageForToken({ token }: { token: string | null }) {
   const [view, setView] = useState<View>('loading');
   const [form, setForm] = useState<Form | null>(null);
   const [draft, setDraft] = useState<Record<string, Draft>>({});
@@ -62,9 +66,28 @@ export function QuestionnairePage({ token }: { token: string | null }) {
   useEffect(() => {
     epoch.current++;
     lock.current = false;
-    void load();
-    return () => { epoch.current++; lock.current = false; };
-  }, [load]);
+    const generation = epoch.current;
+    if (token && !lock.current && Date.now() >= until.current) {
+      lock.current = true;
+      request('getQuestionnaire', { token }, undefined).then((data) => {
+        if (generation !== epoch.current) return;
+        setForm(data);
+        setView('ready');
+        setUncertain(false);
+        setMessage('');
+      }).catch((error: unknown) => {
+        if (generation !== epoch.current) return;
+        cool(error);
+        const code = codeOf(error);
+        setView(code === 'NOT_FOUND' ? 'unavailable' : code === 'ALREADY_SUBMITTED' ? 'received' : 'error');
+      }).finally(() => {
+        if (generation === epoch.current) { lock.current = false; setBusy(false); }
+      });
+    }
+    const requestEpoch = epoch;
+    const requestLock = lock;
+    return () => { requestEpoch.current++; requestLock.current = false; };
+  }, [load, token]);
 
   const answers: Answer[] | null = form ? (() => {
     const out: Answer[] = [];

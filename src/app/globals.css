@@ -15,9 +15,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-serif: var(--font-serif-display), Georgia, "Times New Roman", serif;
+  --font-sans: Arial, "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --font-serif: Georgia, "Times New Roman", serif;
   --color-ink: var(--br-ink);
   --color-muted-ink: var(--br-muted-ink);
   --color-violet-deep: var(--br-violet-deep);
@@ -34,7 +34,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: Arial, "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Shared workspace tokens, migrated from dashboard Tailwind v3. */
@@ -52,7 +52,7 @@ body {
   --color-verdict-failed: #B91C1C;
   --color-verdict-warning: #B45309;
   --color-verdict-compiled: #15803D;
-  --font-display: 'Playfair Display', Georgia, serif;
+  --font-display: Georgia, "Times New Roman", serif;
   --radius-card: 16px;
   --shadow-card: 0 8px 24px -12px rgba(45,25,73,0.10);
   --shadow-pop: 0 12px 40px -16px rgba(120,66,184,0.35);

@@ -14,6 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      scope_baselines: {
+        Row: { id: string; job_id: string; version: number; label: string; scope_revision: number; doc_revision: number; snapshot: NonNullable<Json>; created_at: string }
+        Insert: { id?: string; job_id: string; version: number; label: string; scope_revision: number; doc_revision: number; snapshot: NonNullable<Json>; created_at?: string }
+        Update: { id?: string; job_id?: string; version?: number; label?: string; scope_revision?: number; doc_revision?: number; snapshot?: NonNullable<Json>; created_at?: string }
+        Relationships: [{ foreignKeyName: "scope_baselines_job_id_fkey"; columns: ["job_id"]; isOneToOne: false; referencedRelation: "jobs"; referencedColumns: ["id"] }]
+      }
       events: {
         Row: {
           actor_id: string | null
@@ -215,6 +221,14 @@ export type Database = {
           p_summary: string
         }
         Returns: number
+      }
+      br_create_baseline: {
+        Args: { p_expected_doc_revision: number; p_expected_scope_revision: number; p_job_id: string; p_label: string; p_owner_id: string; p_snapshot: Json }
+        Returns: string
+      }
+      br_publish_next: {
+        Args: { p_expected_scope_revision: number; p_job_id: string; p_owner_id: string; p_previous_questionnaire_id: string; p_questions: Json; p_token_hash: string }
+        Returns: string
       }
       br_create_job: {
         Args: {
